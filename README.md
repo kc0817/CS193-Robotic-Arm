@@ -1,3 +1,7 @@
+## DISCLAIMER: 
+My first git push is relatively late because I spent around the first week ordering parts, CAD-ing the hardware, assembling and wiring the arm.
+Hopefully I don't lose points for this?
+
 # Robotic Arm 
 A 5 DoF robotic arm with a gripper at the end to move small objects around 
 
