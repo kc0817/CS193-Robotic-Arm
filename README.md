@@ -18,7 +18,7 @@ Build, wire, and program this arm to lift objects up to 100 grams in weight
 
 ### Future Plans: 
 1. Get inverse kinematics smoother and more reliable
-2. Upgrade reach of arm, and upgrade from servos to motors
+2. Get GUI or gamepad control working and nice to use
 
 ### Tech Stack: 
 Layout:
@@ -33,6 +33,7 @@ Modules (python):
 - serial: to be used to read and write data from usb ports
 - ikpy, an inverse kinematics library to calculate joint angles
 - queue: to act as "mailboxes" between input threads and serial thread for communication
+- matplotlib: to graph grabber current data
 
 Libraries (C++):
 - Servo.h: to command servos to a position
