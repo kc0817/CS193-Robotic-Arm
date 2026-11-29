@@ -14,7 +14,7 @@ Build, wire, and program this arm to lift objects up to 100 grams in weight
 3. Teleoperation functionality of arm through command line input 
 
 # How It Works 
-![System diagram](docs/system_diagram.png)
+![System diagram](docs/system_diagram_new.png)
 
 ### Future Plans: 
 1. Get inverse kinematics smoother and more reliable
