@@ -2,13 +2,22 @@ import serial
 import serial.tools.list_ports
 from serial.serialutil import SerialException
 
+"""
+A serial wrapper that handles the serial IO
 
+I created this wrapper because there are 2 pipes of data transfer in this program:
+The first is between the input source and the gatekeeper
+The second is the serial connection between the gatekeeper and the Arduino script
+
+This wrapper handles the second pipe
+"""
 class SerialIO:
     def __init__(self, VID: int, enabled=True):
         self.port = None
         self.enabled = enabled
 
         if self.enabled:
+            # searching through all serial ports on this computer to find matching VID
             for p in serial.tools.list_ports.comports():
                 if p.vid == VID:
                     print(p.device, "|", p.description, "|", p.vid, p.pid)
@@ -24,7 +33,8 @@ class SerialIO:
             print("Serial IO disabled")
 
     def write_raw(self, cmd):
-        self.port.write((cmd + "\n").encode())
+        if self.enabled:
+            self.port.write((cmd + "\n").encode())
 
     def write_get_angles(self):
         if self.enabled:
@@ -45,14 +55,18 @@ class SerialIO:
             self.port.write(("ch_port " + str(from_port) + " " + str(to_port) + "\n").encode())
     
     def write_check_grabber_current(self):
-        self.port.write(b"check_grabber_current\n")
+        if self.enabled:
+            self.port.write(b"check_grabber_current\n")
     def write_grabber_current_close(self, send_current: bool):
-        self.port.write(("gc" + (" send_current" if send_current else "") + "\n").encode())
+        if self.enabled:
+            self.port.write(("gc" + (" send_current" if send_current else "") + "\n").encode())
     
     def write_lock_joint(self, joint_name: str):
-        self.port.write(("lock " + joint_name + "\n").encode())
+        if self.enabled:
+            self.port.write(("lock " + joint_name + "\n").encode())
     def write_unlock_joint(self, joint_name: str):
-        self.port.write(("unlock " + joint_name + "\n").encode())
+        if self.enabled:
+            self.port.write(("unlock " + joint_name + "\n").encode())
 
     def write_move_joints(self, angles: list[float | None]):
         if self.enabled:
@@ -78,16 +92,12 @@ class SerialIO:
 
     def get_response(self) -> list[str]:
         if self.enabled:
+            # the protocol I designed is for Arduino to first send number of messages
+            # and then send the actual messages
+            # call strip to remove leading/trailing escape sequences and whitespace
             lines = int(self.port.readline().decode().strip())
             out = []
             for i in range(lines):
                 out.append(self.port.readline().decode().strip())
             return out
         return ["serial disabled"]
-    
-    def print_response(self):
-        if self.enabled:
-            lines = int(self.port.readline().decode().strip())
-            for i in range(lines):
-                print("Arduino: " + self.port.readline().decode().strip())
-        print("serial disabled")

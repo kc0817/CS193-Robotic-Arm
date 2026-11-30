@@ -1,6 +1,7 @@
 #include <Wire.h>
 #include <Adafruit_INA219.h>
 
+// testing script for checking if the current sensor still works
 Adafruit_INA219 currentSensor;
 
 void setup() {

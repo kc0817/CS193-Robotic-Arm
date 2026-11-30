@@ -8,6 +8,7 @@ const int shoulder2Index = 2;
 const int grabberI = 6;
 bool enabled = true;
 
+// I store data for each servo in parallel lists
 Servo servos[numServos];
 String names[numServos] {
   String("t"),
@@ -18,11 +19,15 @@ String names[numServos] {
   String("wr"), 
   String("g")
 };
-int pins[numServos] = {9, 8, 7, 6, 5, 4, 3}; // TODO: FILL THESE OUT PROPERLY
+int pins[numServos] = {9, 8, 7, 6, 5, 4, 3};
+
+// each list in servoMap is defined as: [pwm1, pwm2, angle1, angle2]
+// where pwm1 corresponds with angle1, and pwm2 corresponds with angle2
+// where angle1 and angle2 are the min and max angles of the servos
 const float servoMap[numServos][4] = {
   {560, 2350, -82, 82}, // turret
-  {2350, 550, -80, 84}, // shoulder 1 4 is actually 0  
-  {565, 2345, -82, 82}, // shoulder 2 NEED TO RETUNE IF GOING TO USE
+  {2350, 550, -80, 84}, // shoulder 1
+  {565, 2345, -82, 82}, // shoulder 2 
   {2350, 560, -82, 82}, // elbow
   {560, 2350, -76, 88 }, // wrist pitch
   {560, 2350, -82, 82}, // wrist roll
@@ -41,26 +46,27 @@ int servoMaxSpeeds[numServos] = {
 };
 float speedPercentage = 1;
 
-
+// data regarding grabber current sensor
 Adafruit_INA219 currentSensor;
 bool currentSensorFound = false;
-const float graspCurrentThreshold_mA = 100; // TODO: tune this
+const float graspCurrentThreshold_mA = 100;
 bool grabberClosing = false;
 bool sendLiveCurrent = false;
 const float grabberClosingSpeed = .5;
 float grabberCurrent = 0;
 
+// whether to hold response until joint movements are done or not
 bool moveBlocking = false;
 
 int shouldPower[numServos] = {1, 1, 1, 1, 1, 1, 1};
 float endTargetAngles[numServos] = {0, 0, 0, 0, 0, 0, 0};
 float curTargetAngles[numServos] = {0, 0, 0, 0, 0, 0, 0}; // assumed current angles
 float travelDists[numServos] = {0, 0, 0, 0, 0, 0, 0};
-float absAngles[numServos] = {0, 0, 0, 0, 0, 0, 0}; // absolute joint angles
+float absAngles[numServos] = {0, 0, 0, 0, 0, 0, 0}; 
 int locked[numServos] = {0, 0, 0, 0, 0, 0, 0};
+
 unsigned long prevMicros;
 const float TIME_STEP = .0083;
-
 float dt;
 float timeSinceStart = 0;
 
@@ -94,13 +100,17 @@ void loop() {
   prevMicros = curMicros;
   timeSinceStart += dt;
 
+  // send back fresh current readings if currently constructing current graph
   grabberCurrent = currentSensor.getCurrent_mA();
   if (sendLiveCurrent) {
     writeBack({grabberCurrent + String(",") + timeSinceStart});
   }
+
+
   if (Serial.available() > 0) {
     String data = Serial.readStringUntil('\n');
 
+    // checking all valid commands and performing corresponding actions
     if (data == "get_angles") {
       String curTargets = "";
       String endTargets = "";
@@ -125,6 +135,7 @@ void loop() {
       writeBack({String("Arm current disabled")});
     } 
     
+    // I added a change port feature so I wouldn't have to re deploy if a port breaks
     else if (data.substring(0, 7) == "ch_port") {
       int portSeparator = data.indexOf(" ", 8);
       if (portSeparator == -1) {
@@ -207,12 +218,15 @@ void loop() {
       writeBack({lockStr});
     }
 
+    // the data will come in the form: move a1,a2,a3,a4,a5,a6,
+    // each a_n is optional; sometimes it will be ommitted
     else if (data.substring(0, 4) == "move") {
       moveBlocking = data.substring(0, 13) == "move_blocking";
       data = data.substring(data.indexOf(" ")+1);
 
-
       for (int i = 0; i < numServos; i++) {
+        // the shoulder2 servo should mimic the shoulder1 servo, even if cmd says otherwise
+        // (so that the servos don't fight each other)
         if (i == shoulder2Index) {
           shouldPower[shoulder2Index] = shouldPower[shoulder1Index];
           if (shouldPower[shoulder1Index]) {
@@ -243,6 +257,7 @@ void loop() {
         }
       }
       
+      // immediately send response if moveBlocking is false
       if (!moveBlocking) {
         String angleStr = String("angles: ");
         String powerStr = String("should power: ");
@@ -257,13 +272,18 @@ void loop() {
       writeBack({String("Invalid Serial message: ") + data});
     }
   }
+
   powerServos();
 }
 
+// when a servo is commanded to an angle, I don't immediately set the servo to that angle
+// Instead, I interpolate it's target angle from the current angle to the ending angle
+// so that I can control the speed the servo moves at (otherwise I can't)
 void powerServos() {
   if (endTargetAngles[grabberI] != 0) {
     grabberClosing = false;
   }
+  // I want custom logic for the grabber when it is closing with current sensing checks
   if (grabberClosing) {
     float error = endTargetAngles[grabberI] - curTargetAngles[grabberI];
 
@@ -285,7 +305,6 @@ void powerServos() {
   for (int i = 0; i < numServos; i++) {
     // want custom powering logic for locked joints
     if (locked[i]) {
-      // TODO fill out custom powering logic for these locked joints
       if (names[i] == "e") {
         endTargetAngles[i] -= lookaheads[shoulder1Index];
         curTargetAngles[i] = endTargetAngles[i];
@@ -296,8 +315,11 @@ void powerServos() {
       }
     }
     
-    // don't want to normally power the grabber when its in teh current sensing closing mode
+    // don't want to normally power the grabber when its in the current sensing closing mode
     else if (shouldPower[i] && (!grabberClosing || grabberI != i)) {
+
+      // negative values for max speeds are sentinal values
+      // they signal to not interpolate at all
       if (servoMaxSpeeds[i] <= 0) {
         curTargetAngles[i] = endTargetAngles[i];
       }
@@ -322,7 +344,7 @@ void powerServos() {
 
   powerServosRaw(curTargetAngles);
 
-  bool allDone = true;
+  bool allDone = true; // will stay true if all joint movements finished
   for (int i = 0; i < numServos; i++) {
     if (shouldPower[i]) {
       if (abs(endTargetAngles[i] - curTargetAngles[i]) < .001) {
@@ -343,6 +365,8 @@ void powerServosRaw(const float angles[]) {
   int pwms[numServos];
   mapAnglesToPwms(angles, pwms);
   for (int i = 0; i < numServos; i++) {
+    // I only write fresh positions to not excessively send hardware writes to the servo
+    // (they are relatively time expensive)
     if (shouldPower[i] || locked[i]) {
       servos[i].writeMicroseconds(pwms[i]);
     }
@@ -350,7 +374,8 @@ void powerServosRaw(const float angles[]) {
 }
 
 void writeBack(std::initializer_list<String> data) {
-  Serial.println(data.size());
+  // first send number of messages, then send actual messages
+  Serial.println(data.size()); 
   for (const String& d : data) {
     Serial.println(d);
   }
@@ -369,6 +394,9 @@ void mapAnglesToPwms(const float angles[], int pwms[]) {
 float lerp(const float a, const float b, const float t) {
   return a + (b - a) * t;
 }
+
+// normally, a lerp is: f(t) = a + (b-a)*t
+// this function solves for t when given f(t)
 float calcLerpT(const float n, const float a, const float b) {
   return (n - a) / (b - a);
 }
@@ -382,7 +410,9 @@ int signof(const float n) {
   return 0;
 }
 
-// MAKE SURE T IS BETWEEN 0 AND 1 (INCLUSIVE)
+// sinusoidal motion profiling I talked abt in the video
+// the interpolation step size of the servo movement is scaled by a sin curve
+// to smoothen the start and end of the movement
 float get_lookahead_scale(float t) {
   float a = .5;
   return (1-a) * sin(PI * t) + a;

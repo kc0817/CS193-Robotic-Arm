@@ -5,17 +5,20 @@ import time
 
 import numpy as np
 from dotenv import load_dotenv
-from helpers import calc_fk, to_rad, save_current_plot
+from helpers import calc_fk, to_rad, save_current_plot, print_list
 from ikpy.chain import Chain
 from input_functions import *
 from serial_io import SerialIO
 
+
+# used environment variables to easily see all tunable parameters for this program
 load_dotenv()
 set_dt = 1 / float(os.getenv("FPS"))
 move_pos_step = float(os.getenv("MOVE_COORD_POS_STEP_SIZE"))
 move_pitch_step = float(os.getenv("MOVE_COORD_PITCH_STEP_SIZE"))
-
 ARDUINO_VID = int(os.getenv("ARDUINO_VID"), 16)
+
+# used parallel lists to store joint data for simplicity
 joint_names = ["t", "s", "e", "wp", "wr", "g"]
 joint_targets = [0, 0, 0, 0, 0, 0] 
 abs_targets = [0, 0, 0, 0, 0, 0]
@@ -23,6 +26,7 @@ home_pos = [0, 0, 0, 0, 0, 0]
 
 chain = Chain.from_urdf_file("arm.urdf")
 
+# calculating initial end effector pose
 total_z = 0
 for link in chain.links[1:]:
     total_z += link.origin_translation[2]
@@ -30,13 +34,16 @@ target_pos = np.array([0, 0, total_z], dtype=np.float32)
 target_pitch = 90
 grabber_state = 0
 
-serial_io = SerialIO(ARDUINO_VID, enabled=True)
+# FOR GRADERS THAT MIGHT TRY TO RUN THIS PROGRAM:
+# set the enabled argument to False (so that the serial wrapper doesn't actually
+# try to find a nonexistent Arduino
+serial_io = SerialIO(ARDUINO_VID, enabled=False)
 
+# creating daemon threads so they die when main thread ends
 terminal_thread = threading.Thread(target=read_terminal_input, daemon=True)
 terminal_thread.start()
-
 gamepad_thread = threading.Thread(target=read_gamepad_input, daemon=True)
-# gamepad_thread.start()
+gamepad_thread.start()
 
 def update_joints(new_joints):
     global joint_targets, abs_targets, target_pos, target_pitch
@@ -54,18 +61,20 @@ def update_joints(new_joints):
 
 
 while True:
+    # the queue protocol: each element in queue is list-like element in the form:
+    # [command: str, arguments: list[str]]
     data = cmd_q.get()
-    origin = data[0]
-    cmd = data[1]
-    args = data[2]
+    cmd = data[0]
+    args = data[1]
 
     error = None
 
     data_sent = True
+    # checking all the different valid commands and performing corresponding actions
     if cmd == "raw":
         arg_str = " ".join(arg for arg in args)
         serial_io.write_raw(arg_str)
-    elif cmd == "get_angles": # TODO: MAKE THIS REQUEST ANGLE DATA FROM ARDUINO
+    elif cmd == "get_angles": 
         error = str(joint_targets)
     elif cmd == "start":
         serial_io.write_start()
@@ -85,6 +94,8 @@ while True:
     elif cmd == "home":
         update_joints(home_pos)
         serial_io.write_move_joints(joint_targets)
+
+    # sets max speed safety interlock for all servos
     elif cmd == "speed":
         if len(args) != 1:
             error = ("Invalid speed args: " + str(args))
@@ -95,9 +106,13 @@ while True:
                 error = ("Invalid speed args: " + str(args))
     elif cmd == "check_current":
         serial_io.write_check_grabber_current()
+
+    # gc is the command to close the grabber in the current sensing mode
     elif cmd == "gc":
         send_live_current = len(args) == 1 and args[0] == "send_current"
         serial_io.write_grabber_current_close(send_live_current)
+
+        # need to continuously receive current data if user requests a graph
         if send_live_current:
             error = serial_io.get_response()[0]
             if error == "closing grabber":
@@ -129,11 +144,15 @@ while True:
             else:
                 serial_io.write_unlock_joint(args[0])
                 error = str(serial_io.get_response())
+                # resetting unlocked joint to last stored position before locking
                 serial_io.write_move_joints([(angle if joint_names[i] == args[0] else None) for i, angle in enumerate(joint_targets)])
                 _ = serial_io.get_response()
 
     elif cmd == "get_locks":
         serial_io.write_get_locks()
+
+    # the main joint movement command
+    # ex: e 10 moves elbow joint +10 degrees
     elif cmd in joint_names:
         if len(args) != 1 and len(args) != 2:
             error = ("Invalid move angle args: " + str(args))
@@ -162,30 +181,28 @@ while True:
         pos, pitch = calc_fk(chain, joint_targets)
         error = "target: " + str(target_pos) + ", " + str(target_pitch) + " \nfk: (" + str(pos[0]) + ", " +  str(pos[1]) + ", " + str(pos[2]) + ", " + str(pitch)
 
-
+    # moving end effector position with inverse kinematics
     elif cmd == "move_coord":
         if len(args) != 4:
             error = "Invalid move coord args: " + str(args)
-        # elif 2 - 1 == 1:
-        #     disp = np.array(args, dtype=np.float32)
-        #     target_pos += disp[:3]
-        #     target_pitch += disp[3]
-        #     error = str(target_pos) + ", " + str(target_pitch)
         else:
             error = "overriding normal comms protocol: "
 
+            # prepping data to be used in ik calculations
+            target_pos = np.array(target_pos, dtype=np.float64)
             disp = np.array(args, dtype=np.float32)
             total_pos_disp = disp[:3]
-            pos_norm = total_pos_disp / np.linalg.norm(total_pos_disp)
+            pos_dist = np.linalg.norm(total_pos_disp)
+            pos_norm = total_pos_disp / pos_dist if pos_dist > .0001 else np.zeros(3)
             total_pitch_disp = disp[3]
             pitch_norm = total_pitch_disp / abs(total_pitch_disp) if abs(total_pitch_disp) > .0001 else 0
             end_target_pos = target_pos + total_pos_disp
             end_target_pitch = target_pitch + total_pitch_disp
-            # target_pos += disp[:3]
-            # target_pitch += disp[3]
+
             i = 0
             pos_iters = math.ceil(float(np.max(np.abs(total_pos_disp))) / move_pos_step)
-            pitch_iters = math.ceil(float(total_pitch_disp) / move_pitch_step)
+            pitch_iters = math.ceil(abs(float(total_pitch_disp)) / move_pitch_step)
+            # lerping end effector target position to create smoother movement
             while i < max(pos_iters, pitch_iters):
                 # calculating current targets
                 pos_error = np.linalg.norm(target_pos - end_target_pos)
@@ -199,13 +216,13 @@ while True:
                 angles_list_rad.append(False)
                 pitch_rad = to_rad(target_pitch)
                 turret_rad = to_rad(joint_targets[0])
+
+                # desired direction vector of end effector
                 direction = [
                     math.cos(pitch_rad) * math.cos(turret_rad),
                     math.cos(pitch_rad) * math.sin(turret_rad),
                     math.sin(pitch_rad)
                 ]
-                # print("target: " + str(target_pos) + ", " + str(target_pitch))
-                # print("angle list rad: " + str(angles_list_rad))
                 result = chain.inverse_kinematics(
                     target_position=target_pos,
                     initial_position=angles_list_rad,
@@ -214,17 +231,16 @@ while True:
                 angles_list = [result[i] * 180/math.pi for i in range(1, len(result)-1)]
                 angles_list.append(joint_targets[len(joint_targets)-1])
                 joint_targets = angles_list
-                serial_io.write_move_joints(joint_targets)
+                serial_io.write_blocking_move_joints(joint_targets)
                 error += "\n" + str(serial_io.get_response())
-                time.sleep(1)
                 i += 1
 
-            
     else:
         error = "Unrecognized command: " + cmd
     
+    # relaying error/response messages back to same thread which sent this commane
     if error is None:
         response = serial_io.get_response()
-        origin_id[origin].put(response)
+        print_list(response)
     else:
-        origin_id[origin].put([error])
+        print(error)

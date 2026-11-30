@@ -1,5 +1,7 @@
 #include <Servo.h>
 
+// testing script to ensure that servo writes work for specified ports
+
 Servo s1;
 int s1Pin = 6;
 
@@ -26,11 +28,3 @@ void loop() {
 int mapShoulder(int n) {
   return (int)(-.999474 * n + 2915.89974);
 }
-
-// grabber close: 1590
-// grabber open: 1000
-
-// wrist roll: 600, 2350
-// wrist pitch: 600, 2400
-// elbow: broken
-// shoulder regression: -.999474x - 2915.89974

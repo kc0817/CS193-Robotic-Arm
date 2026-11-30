@@ -1,5 +1,7 @@
 #include <Wire.h>
 
+// testing script to ensure that I2C ports work on Arduino
+
 void setup() {
     // note: you might have to press the reset button next to usb-c port on arduino to get this to show
     Serial.begin(115200);

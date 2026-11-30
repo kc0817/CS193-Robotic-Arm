@@ -1,6 +1,5 @@
 ## DISCLAIMER: 
-My first git push is relatively late because I spent around the first week ordering parts, CAD-ing the hardware, assembling and wiring the arm.
-Hopefully I don't lose points for this?
+- My first git push is relatively late because I spent around the first week ordering parts, CAD-ing the hardware, assembling and wiring the arm. Hopefully I don't lose points for this?
 
 # Robotic Arm 
 A 5 DoF robotic arm with a gripper at the end to move small objects around 
@@ -55,7 +54,10 @@ Tools:
 - For Windows, install uv with: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
 - For Mac/Linux, install uv with: `curl -LsSf https://astral.sh/uv/install.sh | sh`
 - cd into the root folder and type `uv sync`
-- from root folder, run `uv run python python/gatekeeper.py` to start program
+- From root folder, run `uv run python python/gatekeeper.py` to start program
+- If you want gamepad input over the arm, you will need to connect your gamepad to your laptop via Bluetooth before running the script
+- IF YOU DO NOT HAVE AN ARDUINO PLUGGED INTO YOUR COMPUTER, you HAVE to set enabled=False on line 40 of gatekeeper.py before running the script
+
 
 ## Usage
 There are a lot of different commands to control this arm through the command line:
@@ -67,6 +69,12 @@ There are a lot of different commands to control this arm through the command li
 - `move_coord <x> <y> <z> <pitch>`: calculates joint positions to move grabber pose by specified amounts (x, y, z, is in meters, pitch is in degrees)
 - `home`: moves all joints to zero position
 - `gc`: auto closes grabber to grip object without stalling servo by periodically checking for current spikes
+
+Gamepad map:
+- left joystick controls end effector x and y
+- right joystick y controls end effector z
+- dpad up/down controls end effector pitch
+- a button toggles grabber
 
 Debugging commands:
 - `get_angle`: retrieves joint data

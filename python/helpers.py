@@ -19,9 +19,10 @@ def to_rad(n: float) -> float:
 def to_deg(n: float) -> float:
     return n * 180 / math.pi
 
+# calculating current end effector position in global coordinate frame 
+# when given list of joint angles
 def calc_fk(chain: Chain, joint_targets: list[float]) -> tuple[float, float]:
-    
-    angles_list_rad = [to_rad(joint_targets[i]) for i in range(len(joint_targets)-1)] # don't include grabber state
+    angles_list_rad = [to_rad(joint_targets[i]) for i in range(len(joint_targets)-1)]
     angles_list_rad.insert(0, None)
     angles_list_rad.append(None)
     T = chain.forward_kinematics(angles_list_rad)
