@@ -45,6 +45,7 @@ Libraries (C++):
 Tools:
 - uv: a package manager to handle dependency installation and version syncing
 - git: for project version control
+- VSCode & Arduino IDE: for coding and deploying to Arduino board
 
 In this program, important config variables are stored as environment variables, and the program stores some global variables (like servo target positions, elapsed time since start), but most data is temporary and is created/destroyed during the execution of the program as local variables
 
@@ -82,8 +83,8 @@ In this program, important config variables are stored as environment variables,
 - [x] Create and tune new grabber functionality to check current while closing
 - [x] Add joint locking/unlocking as alternative to inverse kinematics
 - [x] Add functionality to graph grabber current over time
-- [] Finalize inverse kinematics algorithm, handle edge cases where user inputs unreachable position
-- [] Polish gamepad input triggers, add alternatives to control joint angle as well
+- [ ] Finalize inverse kinematics algorithm, handle edge cases where user inputs unreachable position
+- [ ] Polish gamepad input triggers, add alternatives to control joint angle as well
 
 # Usage
 There are a lot of different commands to control this arm through the command line:
