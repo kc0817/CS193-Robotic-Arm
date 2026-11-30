@@ -54,36 +54,36 @@ In this program, important config variables are stored as environment variables,
 - For Mac/Linux, install uv with: `curl -LsSf https://astral.sh/uv/install.sh | sh`
 - Close and reopen your terminal after installing uv
 - Install git if you don't have it (ask Google "how to install git on my laptop")
-- Clone this repo down onto your computer (git clone https://github.com/kc0817/CS193-Robotic-Arm.git)
+- Clone this repo down onto your computer (`git clone https://github.com/kc0817/CS193-Robotic-Arm.git`)
 - cd into the root folder and type `uv sync`
 - From root folder, run `uv run python python/gatekeeper.py` to start program
 - If you want gamepad input over the arm, you will need to connect your gamepad to your laptop via Bluetooth
 - IF YOU DO NOT HAVE AN ARDUINO PLUGGED INTO YOUR COMPUTER, you HAVE to set enabled=False on line 40 of gatekeeper.py before running the script
 
 # Roadmap:
--[x] Order servos, screws, zip ties, fuse and wires for power circuit, circuit boards, bearings
--[x] 3D model grabber and print
--[x] 3D model rest of arm and print
--[x] Order turret bearing, extra grabber servos, current sensor
--[x] Solder power circuit and wire robot
--[x] Write Arduino script to confirm successful wiring
--[x] Run system identification tests on all servos to calculate min/max pwms & min/max angles
--[x] Develop primitive C++ command parser to move joints to desired angle
--[x] Add more commands (start, stop, home, changing ports)
--[x] Develop primitive python program to relay commands from terminal to serial connection
--[x] Add failsafes in python program to handle exceptions and invalid user input
--[x] Add speed control over servos by interpolating between current and ending angle
--[x] Refactor python program to allow for generalized input sources (queue based system)
--[x] Write urdf model for arm and use ikpy to get simple inverse kinematics
--[x] Get gamepad input working to command end effector position using ik
--[x] Improve inverse kinematics by interpolating end effector target position
--[x] Integrate current sensor circuit into power circuit
--[x] Write testing scripts for current sensing to affirm hardware and electrical components work
--[x] Create and tune new grabber functionality to check current while closing
--[x] Add joint locking/unlocking as alternative to inverse kinematics
--[x] Add functionality to graph grabber current over time
--[] Finalize inverse kinematics algorithm, handle edge cases where user inputs unreachable position
--[] Polish gamepad input triggers, add alternatives to control joint angle as well
+- [x] Order servos, screws, zip ties, fuse and wires for power circuit, circuit boards, bearings
+- [x] 3D model grabber and print
+- [x] 3D model rest of arm and print
+- [x] Order turret bearing, extra grabber servos, current sensor
+- [x] Solder power circuit and wire robot
+- [x] Write Arduino script to confirm successful wiring
+- [x] Run system identification tests on all servos to calculate min/max pwms & min/max angles
+- [x] Develop primitive C++ command parser to move joints to desired angle
+- [x] Add more commands (start, stop, home, changing ports)
+- [x] Develop primitive python program to relay commands from terminal to serial connection
+- [x] Add failsafes in python program to handle exceptions and invalid user input
+- [x] Add speed control over servos by interpolating between current and ending angle
+- [x] Refactor python program to allow for generalized input sources (queue based system)
+- [x] Write urdf model for arm and use ikpy to get simple inverse kinematics
+- [x] Get gamepad input working to command end effector position using ik
+- [x] Improve inverse kinematics by interpolating end effector target position
+- [x] Integrate current sensor circuit into power circuit
+- [x] Write testing scripts for current sensing to affirm hardware and electrical components work
+- [x] Create and tune new grabber functionality to check current while closing
+- [x] Add joint locking/unlocking as alternative to inverse kinematics
+- [x] Add functionality to graph grabber current over time
+- [] Finalize inverse kinematics algorithm, handle edge cases where user inputs unreachable position
+- [] Polish gamepad input triggers, add alternatives to control joint angle as well
 
 # Usage
 There are a lot of different commands to control this arm through the command line:
