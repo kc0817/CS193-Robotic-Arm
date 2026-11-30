@@ -37,7 +37,7 @@ grabber_state = 0
 # FOR GRADERS THAT MIGHT TRY TO RUN THIS PROGRAM:
 # set the enabled argument to False (so that the serial wrapper doesn't actually
 # try to find a nonexistent Arduino
-serial_io = SerialIO(ARDUINO_VID, enabled=False)
+serial_io = SerialIO(ARDUINO_VID, enabled=True)
 
 # creating daemon threads so they die when main thread ends
 terminal_thread = threading.Thread(target=read_terminal_input, daemon=True)

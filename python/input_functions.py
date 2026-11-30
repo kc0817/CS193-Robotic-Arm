@@ -1,5 +1,12 @@
 import queue
 
+"""
+the entire reason why I designed this queue based communication protocol is because
+I wanted to make adding and removing new input sources very easy, because I knew
+that I was going to start with just the command line, and try to upgrade to controller
+input. Also this way, if I ever create GUI input or a hand tracking algorithm to 
+control the arm, the input source is isolated from the actual command checking logic
+"""
 cmd_q = queue.Queue()
 
 

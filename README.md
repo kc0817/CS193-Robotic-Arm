@@ -1,33 +1,31 @@
-## DISCLAIMER: 
-- My first git push is relatively late because I spent around the first week ordering parts, CAD-ing the hardware, assembling and wiring the arm. Hopefully I don't lose points for this?
-
 # Robotic Arm 
 A 5 DoF robotic arm with a gripper at the end to move small objects around 
 
-# the Problem 
+## DISCLAIMER: 
+- My first git push is relatively late because I spent around the first week ordering parts, CAD-ing the hardware, assembling and wiring the arm. Hopefully I don't lose points for this?
+
+# The Problem 
 I've always wanted to have my own robotic arm, because I think they are REALLY COOL. Especially the math to be implemented in the software to make the end effector move linearly. Also, I've worked a ton on the software side of robotics, but less so on the electrical side, and much less on the mechanical side. So, it seems obvious that in order to fill this gap of knowledge and to satiate my curiosity, I should make one. 
-And so I will. 
-
-### Project goal: 
-Build, wire, and program this arm to lift objects up to 100 grams in weight 
-
-### Minimum Viable Product: 
-1. Mechanically working arm 
-2. Safe and working power circuits and signal circuits to power and send data to each servo 
-3. Teleoperation functionality of arm through command line input 
+So I did.
 
 # How It Works 
 ![System diagram](docs/system_diagram_new.png)
 
-### Future Plans: 
-1. Get inverse kinematics smoother and more reliable
-2. Get GUI or gamepad control working and nice to use
+The software side of this arm is best understood as 3 parts:
+- The data transfer between the input sources and the gatekeeper on the Python side of the serial connection
+- The python command parsing at the gatekeeper
+- The C++ command parsing and command execution in the Arduino arm_controller script
 
-### Tech Stack: 
-Layout:
- - Python program to read generalized user input, parse it, and send to arduino
-  - C++ script to read python data, parse it, and relay to servos
+I've designed 2 input sources (command line input and gamepad input), and each one runs
+on its own thread. And commands from that input source are placed on a queue for the gatekeeper.
 
+The gatekeeper will continuously take commands off the queue, check them for validity, and then write the corresponding code to the serial connection. Apart from the inverse kinematics calculations, the gatekeeper doesn't handle any of the control system logic to actually move each joint to its desired angle.
+
+The C++ command reads commands off the serial connection, checks each one for validity, and them performs the corresponding action associated with the command. There is a large variety of commands, ranging from moving joints to locking/unlocking joints. For moving joints, I implemented an interpolation algorithm to step the servos from the starting position to their ending position as a method of speed control. Joint locking and unlocking useful for the elbow, and wrist pitch joints, and holds their joint angle in the global coordinate frame constant. 
+
+After the command is executed (or found invalid), the C++ script always sends a response beginning with the number of messages, and then the messages themselves. The python gatekeeper reads these messages, prints them, and then the cycle continues until the user commands "stop". 
+
+# Tech Stack: 
 Modules (python):
 - math: to perform ceil and trig operations, and access constants like pi
 - os and dotenv: to import config environment variables
@@ -48,18 +46,46 @@ Tools:
 - uv: a package manager to handle dependency installation and version syncing
 - git: for project version control
 
+In this program, important config variables are stored as environment variables, and the program stores some global variables (like servo target positions, elapsed time since start), but most data is temporary and is created/destroyed during the execution of the program as local variables
 
-## Setup
-- Acquire my robotic arm
+# Setup
+- Acquire my robotic arm (all of the hardware/electrical components)
 - For Windows, install uv with: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
 - For Mac/Linux, install uv with: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- Close and reopen your terminal after installing uv
+- Install git if you don't have it (ask Google "how to install git on my laptop")
+- Clone this repo down onto your computer (git clone https://github.com/kc0817/CS193-Robotic-Arm.git)
 - cd into the root folder and type `uv sync`
 - From root folder, run `uv run python python/gatekeeper.py` to start program
-- If you want gamepad input over the arm, you will need to connect your gamepad to your laptop via Bluetooth before running the script
+- If you want gamepad input over the arm, you will need to connect your gamepad to your laptop via Bluetooth
 - IF YOU DO NOT HAVE AN ARDUINO PLUGGED INTO YOUR COMPUTER, you HAVE to set enabled=False on line 40 of gatekeeper.py before running the script
 
+# Roadmap:
+-[x] Order servos, screws, zip ties, fuse and wires for power circuit, circuit boards, bearings
+-[x] 3D model grabber and print
+-[x] 3D model rest of arm and print
+-[x] Order turret bearing, extra grabber servos, current sensor
+-[x] Solder power circuit and wire robot
+-[x] Write Arduino script to confirm successful wiring
+-[x] Run system identification tests on all servos to calculate min/max pwms & min/max angles
+-[x] Develop primitive C++ command parser to move joints to desired angle
+-[x] Add more commands (start, stop, home, changing ports)
+-[x] Develop primitive python program to relay commands from terminal to serial connection
+-[x] Add failsafes in python program to handle exceptions and invalid user input
+-[x] Add speed control over servos by interpolating between current and ending angle
+-[x] Refactor python program to allow for generalized input sources (queue based system)
+-[x] Write urdf model for arm and use ikpy to get simple inverse kinematics
+-[x] Get gamepad input working to command end effector position using ik
+-[x] Improve inverse kinematics by interpolating end effector target position
+-[x] Integrate current sensor circuit into power circuit
+-[x] Write testing scripts for current sensing to affirm hardware and electrical components work
+-[x] Create and tune new grabber functionality to check current while closing
+-[x] Add joint locking/unlocking as alternative to inverse kinematics
+-[x] Add functionality to graph grabber current over time
+-[] Finalize inverse kinematics algorithm, handle edge cases where user inputs unreachable position
+-[] Polish gamepad input triggers, add alternatives to control joint angle as well
 
-## Usage
+# Usage
 There are a lot of different commands to control this arm through the command line:
 - `start`: enables servo move commands
 - `stop`: disables servo move commands
@@ -69,16 +95,14 @@ There are a lot of different commands to control this arm through the command li
 - `move_coord <x> <y> <z> <pitch>`: calculates joint positions to move grabber pose by specified amounts (x, y, z, is in meters, pitch is in degrees)
 - `home`: moves all joints to zero position
 - `gc`: auto closes grabber to grip object without stalling servo by periodically checking for current spikes
-
 Gamepad map:
 - left joystick controls end effector x and y
 - right joystick y controls end effector z
 - dpad up/down controls end effector pitch
 - a button toggles grabber
-
 Debugging commands:
 - `get_angle`: retrieves joint data
 - `check_current`: retrieves grabber current sensing data
 
-## Author
-Kevin Chen, https://github.com/kc0817
+# Demo
+https://www.youtube.com/watch?v=xOjsYvr6W9U
