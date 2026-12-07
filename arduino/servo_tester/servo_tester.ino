@@ -3,10 +3,10 @@
 // testing script to ensure that servo writes work for specified ports
 
 Servo s1;
-int s1Pin = 6;
+int s1Pin = 8;
 
 Servo s2;
-int s2Pin = 5;
+int s2Pin = 7;
 
 void setup() {
   Serial.begin(9600);
@@ -21,10 +21,7 @@ void loop() {
     int n = data.toInt();
     Serial.print("received ");
     Serial.println(n);
-    s1.writeMicroseconds(constrain(n, 550, 2400));
-    s2.writeMicroseconds(constrain(550, mapShoulder(n), 2400));
+    s1.writeMicroseconds(constrain(n, 550, 2350));
+    s2.writeMicroseconds(constrain(n, 550, 2350));
   }
-}
-int mapShoulder(int n) {
-  return (int)(-.999474 * n + 2915.89974);
 }

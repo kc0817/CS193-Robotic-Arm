@@ -26,11 +26,11 @@ int pins[numServos] = {9, 8, 7, 6, 5, 4, 3};
 // where angle1 and angle2 are the min and max angles of the servos
 const float servoMap[numServos][4] = {
   {560, 2350, -82, 82}, // turret
-  {2350, 550, -80, 84}, // shoulder 1
-  {565, 2345, -82, 82}, // shoulder 2 
-  {2350, 560, -82, 82}, // elbow
-  {560, 2350, -76, 88 }, // wrist pitch
-  {560, 2350, -82, 82}, // wrist roll
+  {550, 2350, -76.5, 86.5}, // shoulder 1
+  {0, 0, 0, 0}, // shoulder 2 (dont use; we just mirror shoulder 1)
+  {2350, 550, -76.5, 86.5}, // elbow
+  {550, 2350, -76.5, 86.5}, // wrist pitch
+  {550, 2350, -82, 82}, // wrist roll
   {1400, 2150, 0, 1} // grabber
 };
 
@@ -383,11 +383,19 @@ void writeBack(std::initializer_list<String> data) {
 
 void mapAnglesToPwms(const float angles[], int pwms[]) {
   for (int i = 0; i < numServos; i++) {
-    float a = servoMap[i][0];
-    float b = servoMap[i][1];
-    float t = calcLerpT(angles[i], servoMap[i][2], servoMap[i][3]);
-    t = constrain(t, 0, 1);
-    pwms[i] = (int)lerp(a, b, t);
+    if (i == shoulder2Index) {
+      pwms[shoulder2Index] = 2900 - pwms[shoulder1Index] - 10;
+      pwms[shoulder2Index] = constrain(pwms[shoulder2Index], 550, 2350);
+    }
+    else {
+      float a = servoMap[i][0];
+      float b = servoMap[i][1];
+      float t = calcLerpT(angles[i], servoMap[i][2], servoMap[i][3]);
+      t = constrain(t, 0, 1);
+      pwms[i] = (int)lerp(a, b, t);
+      if (i == shoulder1Index)
+        pwms[i] = constrain(pwms[i], 570, 2330);
+    }
   }
 }
 
