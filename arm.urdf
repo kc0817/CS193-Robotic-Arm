@@ -28,7 +28,7 @@ d
         <child link="elbow_link"/>
         <axis xyz="0 1 0"/>
         <limit lower="-1.4312" upper="1.4312" effort="1.27" velocity="6.16"/>
-        <origin xyz="0 0 .1336"/>
+        <origin xyz="0 -.00495 .1828"/>
     </joint>
 
     <joint name="wrist_pitch_joint" type="revolute">
@@ -36,7 +36,7 @@ d
         <child link="wrist_pitch_link"/>
         <axis xyz="0 1 0"/>
         <limit lower="-1.3265" upper="1.5359" effort="1.27" velocity="6.16"/>
-        <origin xyz="0 0 .0718"/>
+        <origin xyz="0 .0185 .1218"/>
     </joint>
 
     <joint name="wrist_roll_joint" type="revolute">
@@ -44,13 +44,13 @@ d
         <child link="wrist_roll_link"/>
         <axis xyz="0 0 1"/>
         <limit lower="-1.4312" upper="1.4312" effort="1.27" velocity="6.16"/>
-        <origin xyz="0 0 .0186"/>
+        <origin xyz="0 0 .0198"/>
     </joint>
 
     <joint name="grabber_tip_joint" type="fixed">
         <parent link="wrist_roll_link"/>
         <child link="grabber_tip"/>
-        <origin xyz="0 0 .1075"/>
+        <origin xyz="0 0 .1002"/>
     </joint>
 
 </robot>

@@ -1,15 +1,13 @@
 import math
 import os
 import threading
-import time
 
 import numpy as np
 from dotenv import load_dotenv
-from helpers import calc_fk, to_rad, save_current_plot, print_list
+from helpers import calc_fk, print_list, save_current_plot, to_rad
 from ikpy.chain import Chain
 from input_functions import *
 from serial_io import SerialIO
-
 
 # used environment variables to easily see all tunable parameters for this program
 load_dotenv()
@@ -22,16 +20,16 @@ ARDUINO_VID = int(os.getenv("ARDUINO_VID"), 16)
 joint_names = ["t", "s", "e", "wp", "wr", "g"]
 joint_targets = [0, 0, 0, 0, 0, 0] 
 abs_targets = [0, 0, 0, 0, 0, 0]
-home_pos = [0, 0, 0, 0, 0, 0]
+home_pos = [0, -45, 45, 80, 0, 0]
 
 chain = Chain.from_urdf_file("arm.urdf")
 
+# sideways (y) offset of the arm's plane from the turret axis, from the elbow (-.00495)
+# and wrist pitch (.0185) joint origins in arm.urdf
+ARM_PLANE_OFFSET = .0185 - .00495
+
 # calculating initial end effector pose
-total_z = 0
-for link in chain.links[1:]:
-    total_z += link.origin_translation[2]
-target_pos = np.array([0, 0, total_z], dtype=np.float32)
-target_pitch = 90
+target_pos, target_pitch = calc_fk(chain, home_pos)
 grabber_state = 0
 
 # FOR GRADERS THAT MIGHT TRY TO RUN THIS PROGRAM:
@@ -46,7 +44,7 @@ gamepad_thread = threading.Thread(target=read_gamepad_input, daemon=True)
 gamepad_thread.start()
 
 def update_joints(new_joints):
-    global joint_targets, abs_targets, target_pos, target_pitch
+    global target_pos, target_pitch
     joint_targets[:] = new_joints[:]
 
     # updating absolute joint angles
@@ -59,6 +57,8 @@ def update_joints(new_joints):
     target_pos = pos.tolist()
     target_pitch = pitch
 
+serial_io.write_move_joints(home_pos)
+print_list(serial_io.get_response())
 
 while True:
     # the queue protocol: each element in queue is list-like element in the form:
@@ -80,7 +80,12 @@ while True:
         serial_io.write_start()
     elif cmd == "stop":
         serial_io.write_stop()
-        break
+        print_list(serial_io.get_response())
+        if serial_io.port is not None:
+            serial_io.port.close()
+        # exit immediately instead of break: a normal interpreter shutdown crashes because
+        # the daemon input threads are still blocked inside input() / pygame
+        os._exit(0)
     elif cmd == "ch_port":
         if len(args) != 2:
             error = ("Invalid change port args: " + str(args))
@@ -215,7 +220,16 @@ while True:
                 angles_list_rad.insert(0, False)
                 angles_list_rad.append(False)
                 pitch_rad = to_rad(target_pitch)
-                turret_rad = to_rad(joint_targets[0])
+
+                # the direction vector must point along the heading the turret will have
+                # AFTER the move (not its current heading), otherwise the orientation
+                # constraint stops the turret from rotating and y movement gets ignored.
+                # the arm's plane is offset sideways from the turret axis, so correct for that
+                horiz_dist = math.hypot(target_pos[0], target_pos[1])
+                if horiz_dist > ARM_PLANE_OFFSET:
+                    turret_rad = math.atan2(target_pos[1], target_pos[0]) - math.asin(ARM_PLANE_OFFSET / horiz_dist)
+                else:
+                    turret_rad = to_rad(joint_targets[0])
 
                 # desired direction vector of end effector
                 direction = [
