@@ -19,7 +19,7 @@ String names[numServos] {
   String("wr"), 
   String("g")
 };
-int pins[numServos] = {9, 8, 7, 6, 5, 4, 3};
+int pins[numServos] = {3, 4, 5, 6, 7, 8, 9};
 
 // each list in servoMap is defined as: [pwm1, pwm2, angle1, angle2]
 // where pwm1 corresponds with angle1, and pwm2 corresponds with angle2
@@ -28,7 +28,7 @@ const float servoMap[numServos][4] = {
   {560, 2350, -82, 82}, // turret
   {550, 2350, -76.5, 86.5}, // shoulder 1
   {0, 0, 0, 0}, // shoulder 2 (dont use; we just mirror shoulder 1)
-  {2350, 550, -76.5, 86.5}, // elbow
+  {2350, 550, -44.5, 118.5}, // elbow
   {550, 2350, -76.5, 86.5}, // wrist pitch
   {550, 2350, -82, 82}, // wrist roll
   {1400, 2150, 0, 1} // grabber
@@ -36,11 +36,11 @@ const float servoMap[numServos][4] = {
 
 // measured in degrees/sec
 int servoMaxSpeeds[numServos] = {
-  150,
-  60,
-  60,
   70,
-  150,
+  70,
+  70,
+  80,
+  100,
   -1,
   -1
 };
@@ -152,7 +152,7 @@ void loop() {
 
       bool portTaken = indexOf(toPort, pins, numServos) != -1;
       if (portTaken) {
-        writeBack({String("Port ") + toPort + String(" already taken by ") + names[toPort]});
+        writeBack({String("Port ") + toPort + String(" already taken by ") + names[indexOf(toPort, pins, numServos)]});
         return;
       }
       

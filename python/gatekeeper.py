@@ -20,7 +20,7 @@ ARDUINO_VID = int(os.getenv("ARDUINO_VID"), 16)
 joint_names = ["t", "s", "e", "wp", "wr", "g"]
 joint_targets = [0, 0, 0, 0, 0, 0] 
 abs_targets = [0, 0, 0, 0, 0, 0]
-home_pos = [0, -45, 45, 80, 0, 0]
+home_pos = [0, -45, 80, 55, 0, 0]
 
 chain = Chain.from_urdf_file("arm.urdf")
 
