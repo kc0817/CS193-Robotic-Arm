@@ -62,10 +62,12 @@ print_list(serial_io.get_response())
 
 while True:
     # the queue protocol: each element in queue is list-like element in the form:
-    # [command: str, arguments: list[str]]
+    # [command: str, arguments: list[str], done: threading.Event (optional)]
+    # done is set once the response is printed, so the sender can wait for it
     data = cmd_q.get()
     cmd = data[0]
     args = data[1]
+    done = data[2] if len(data) > 2 else None
 
     error = None
 
@@ -258,3 +260,6 @@ while True:
         print_list(response)
     else:
         print(error)
+
+    if done is not None:
+        done.set()

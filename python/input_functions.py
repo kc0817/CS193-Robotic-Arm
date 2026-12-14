@@ -11,11 +11,13 @@ cmd_q = queue.Queue()
 
 
 def read_terminal_input():
-    import time
+    import threading
     while True:
         data = input(">").split(" ")
-        cmd_q.put((data[0], data[1:]))
-        time.sleep(.01) # give chance for gatekeeper to print response
+        
+        done = threading.Event()
+        cmd_q.put((data[0], data[1:], done))
+        done.wait() # wait until event has finished before asking for user input again
 
 # def read_gamepad_input():
 #     # The imports are only in the scope of this function because there's no need 
