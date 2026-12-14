@@ -11,16 +11,16 @@ from serial_io import SerialIO
 
 # used environment variables to easily see all tunable parameters for this program
 load_dotenv()
-set_dt = 1 / float(os.getenv("FPS"))
-move_pos_step = float(os.getenv("MOVE_COORD_POS_STEP_SIZE"))
-move_pitch_step = float(os.getenv("MOVE_COORD_PITCH_STEP_SIZE"))
-ARDUINO_VID = int(os.getenv("ARDUINO_VID"), 16)
+set_dt = 1 / float(os.environ["FPS"])
+move_pos_step = float(os.environ["MOVE_COORD_POS_STEP_SIZE"])
+move_pitch_step = float(os.environ["MOVE_COORD_PITCH_STEP_SIZE"])
+ARDUINO_VID = int(os.environ["ARDUINO_VID"], 16)
 
 # used parallel lists to store joint data for simplicity
 joint_names = ["t", "s", "e", "wp", "wr", "g"]
-joint_targets = [0, 0, 0, 0, 0, 0] 
-abs_targets = [0, 0, 0, 0, 0, 0]
-home_pos = [0, -45, 80, 55, 0, 0]
+joint_targets: list[float] = [0, 0, 0, 0, 0, 0]
+abs_targets: list[float] = [0, 0, 0, 0, 0, 0]
+home_pos: list[float] = [0, -45, 80, 55, 0, 0]
 
 chain = Chain.from_urdf_file("arm.urdf")
 
@@ -40,8 +40,8 @@ serial_io = SerialIO(ARDUINO_VID, enabled=True)
 # creating daemon threads so they die when main thread ends
 terminal_thread = threading.Thread(target=read_terminal_input, daemon=True)
 terminal_thread.start()
-gamepad_thread = threading.Thread(target=read_gamepad_input, daemon=True)
-gamepad_thread.start()
+# gamepad_thread = threading.Thread(target=read_gamepad_input, daemon=True)
+# gamepad_thread.start()
 
 def update_joints(new_joints):
     global target_pos, target_pitch
@@ -62,10 +62,12 @@ print_list(serial_io.get_response())
 
 while True:
     # the queue protocol: each element in queue is list-like element in the form:
-    # [command: str, arguments: list[str]]
+    # [command: str, arguments: list[str], done: threading.Event (optional)]
+    # done is set once the response is printed, so the sender can wait for it
     data = cmd_q.get()
     cmd = data[0]
     args = data[1]
+    done = data[2] if len(data) > 2 else None
 
     error = None
 
@@ -258,3 +260,6 @@ while True:
         print_list(response)
     else:
         print(error)
+
+    if done is not None:
+        done.set()

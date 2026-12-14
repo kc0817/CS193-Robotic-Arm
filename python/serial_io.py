@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 import serial
 import serial.tools.list_ports
 from serial.serialutil import SerialException
@@ -68,7 +70,7 @@ class SerialIO:
         if self.enabled:
             self.port.write(("unlock " + joint_name + "\n").encode())
 
-    def write_move_joints(self, angles: list[float | None]):
+    def write_move_joints(self, angles: Sequence[float | None]):
         if self.enabled:
             out_str = "move "
             for angle in angles:
@@ -77,7 +79,7 @@ class SerialIO:
                 out_str += ","
             self.port.write((out_str + "\n").encode())
     
-    def write_blocking_move_joints(self, angles: list[float | None]):
+    def write_blocking_move_joints(self, angles: Sequence[float | None]):
         if self.enabled:
             out_str = "move_blocking "
             for angle in angles:
