@@ -91,7 +91,7 @@ There are a lot of different commands to control this arm through the command li
 - `start`: enables servo move commands
 - `stop`: disables servo move commands
 - `ch_port <from> <to>`: moves servo port
-- `speed <speed>`: a decimal from 0 to 1 that controls the speed of the arm
+- `speed <joint_name> <mult>`: sets one joint's speed as a multiplier of its max speed (ex: `speed e 0.5` runs the elbow at half speed; capped at 10)
 - `<joint_name> <angle> abs`: moves a joint, where joint_name is one of the following: `t`, `s`, `e`, `wr`, `wp`, `g`, (which corresponds to turret, shoulder, elbow, wrist roll, wrist pitch, grabber) and `angle` is the desired angle offset of the joint in degrees (if you want to specify an absolute angle, add `abs` as a third argument)
 - `move_coord <x> <y> <z> <pitch>`: calculates joint positions to move grabber pose by specified amounts (x, y, z, is in meters, pitch is in degrees)
 - `home`: moves all joints to zero position

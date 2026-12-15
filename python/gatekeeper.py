@@ -102,13 +102,14 @@ while True:
         update_joints(home_pos)
         serial_io.write_move_joints(joint_targets)
 
-    # sets max speed safety interlock for all servos
+    # sets max speed safety interlock for one joint
+    # ex: speed e 0.5 runs the elbow at half its max speed
     elif cmd == "speed":
-        if len(args) != 1:
+        if len(args) != 2 or args[0] not in joint_names:
             error = ("Invalid speed args: " + str(args))
         else:
             try:
-                serial_io.write_speed(float(args[0]))
+                serial_io.write_speed(args[0], float(args[1]))
             except ValueError:
                 error = ("Invalid speed args: " + str(args))
     elif cmd == "check_current":
