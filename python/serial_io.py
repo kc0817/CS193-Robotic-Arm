@@ -48,9 +48,9 @@ class SerialIO:
         if self.enabled:
             self.port.write(b"start\n")
     
-    def write_speed(self, speed):
+    def write_speed(self, joint_name: str, mult: float):
         if self.enabled:
-            self.port.write(("speed " + str(speed) + "\n").encode())
+            self.port.write(("speed " + joint_name + " " + str(mult) + "\n").encode())
     
     def write_change_port(self, from_port: int, to_port: int):
         if self.enabled:
