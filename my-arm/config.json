@@ -1,0 +1,20 @@
+{
+    "url": "https://cad.onshape.com/documents/de595f71680608cafa2f0216/w/302cad53f51d61b06d64b72e/e/f43a3e2af5480023051b7c96",
+    "output_format": "mujoco",
+    "freejoint": false,
+    "additional_xml": "gripper_coupling.xml",
+    
+    "joint_properties": {
+        "turret": { "forcerange": 1.07 },
+        "shoulder": { "forcerange": 2.14 },
+        "elbow": { "forcerange": 1.07 },
+        "wristpitch": { "forcerange": 1.07 },
+        "wristroll": { "forcerange": 1.07 },
+        "gripper1_a": { "forcerange": 0.19 },
+        "gripper1_b": { "actuated": false },
+        "gripper1_c": { "actuated": false },
+        "gripper2_a": { "actuated": false },
+        "gripper2_b": { "actuated": false },
+        "gripper2_c": { "actuated": false }
+    }
+}

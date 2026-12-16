@@ -1,0 +1,437 @@
+<?xml version="1.0" ?>
+<!-- Generated using onshape-to-robot -->
+<!-- Onshape https://cad.onshape.com/documents/de595f71680608cafa2f0216/w/302cad53f51d61b06d64b72e/e/f43a3e2af5480023051b7c96 -->
+<mujoco model="my-arm">
+  <compiler angle="radian" meshdir="assets" autolimits="true"/>
+  <default>
+    <default class="my-arm">
+      <joint frictionloss="0.1" armature="0.005"/>
+      <position kp="50" dampratio="1"/>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+      </default>
+      <default class="collision">
+        <geom group="3"/>
+      </default>
+    </default>
+  </default>
+  <!-- Additional gripper_coupling.xml -->
+  <equality>
+    <joint joint1="gripper2_a" joint2="gripper1_a" polycoef="0 -1 0 0 0"/>
+  </equality>
+  <worldbody>
+    <!-- Link turret_upper -->
+    <body name="turret_upper" pos="0 0 0" quat="1 0 0 0" childclass="my-arm">
+      <freejoint name="turret_upper_freejoint"/>
+      <inertial pos="0.0327119 -0.00352509 -0.288647" mass="0.262503" fullinertia="0.000235659 0.000490546 0.000499976 -5.22109e-07 1.98237e-07 1.18825e-07"/>
+      <!-- Part t_spacer -->
+      <geom type="mesh" class="visual" pos="0 0 0" quat="1 0 0 0" mesh="t_spacer" material="t_spacer_material"/>
+      <geom type="mesh" class="collision" pos="0 0 0" quat="1 0 0 0" mesh="t_spacer" material="t_spacer_material"/>
+      <!-- Part s2_mg996r -->
+      <geom type="mesh" class="visual" pos="0 0 0" quat="1 0 0 0" mesh="s2_mg996r" material="s2_mg996r_material"/>
+      <geom type="mesh" class="collision" pos="0 0 0" quat="1 0 0 0" mesh="s2_mg996r" material="s2_mg996r_material"/>
+      <!-- Part t_upper_base -->
+      <geom type="mesh" class="visual" pos="0 0 0" quat="1 0 0 0" mesh="t_upper_base" material="t_upper_base_material"/>
+      <geom type="mesh" class="collision" pos="0 0 0" quat="1 0 0 0" mesh="t_upper_base" material="t_upper_base_material"/>
+      <!-- Part t_inner_ring -->
+      <geom type="mesh" class="visual" pos="0 0 0" quat="1 0 0 0" mesh="t_inner_ring" material="t_inner_ring_material"/>
+      <geom type="mesh" class="collision" pos="0 0 0" quat="1 0 0 0" mesh="t_inner_ring" material="t_inner_ring_material"/>
+      <!-- Part t_spacer_2 -->
+      <geom type="mesh" class="visual" pos="0 0 0" quat="1 0 0 0" mesh="t_spacer__2" material="t_spacer__2_material"/>
+      <geom type="mesh" class="collision" pos="0 0 0" quat="1 0 0 0" mesh="t_spacer__2" material="t_spacer__2_material"/>
+      <!-- Part t_horn -->
+      <geom type="mesh" class="visual" pos="0 0 0" quat="1 0 0 0" mesh="t_horn" material="t_horn_material"/>
+      <geom type="mesh" class="collision" pos="0 0 0" quat="1 0 0 0" mesh="t_horn" material="t_horn_material"/>
+      <!-- Part t_spacer_3 -->
+      <geom type="mesh" class="visual" pos="0 0 0" quat="1 0 0 0" mesh="t_spacer__3" material="t_spacer__3_material"/>
+      <geom type="mesh" class="collision" pos="0 0 0" quat="1 0 0 0" mesh="t_spacer__3" material="t_spacer__3_material"/>
+      <!-- Part t_pin -->
+      <geom type="mesh" class="visual" pos="0 0 0" quat="1 0 0 0" mesh="t_pin" material="t_pin_material"/>
+      <geom type="mesh" class="collision" pos="0 0 0" quat="1 0 0 0" mesh="t_pin" material="t_pin_material"/>
+      <!-- Part s1_mg996r -->
+      <geom type="mesh" class="visual" pos="0 0 0" quat="1 0 0 0" mesh="s1_mg996r" material="s1_mg996r_material"/>
+      <geom type="mesh" class="collision" pos="0 0 0" quat="1 0 0 0" mesh="s1_mg996r" material="s1_mg996r_material"/>
+      <!-- Part t_spacer_4 -->
+      <geom type="mesh" class="visual" pos="0 0 0" quat="1 0 0 0" mesh="t_spacer__4" material="t_spacer__4_material"/>
+      <geom type="mesh" class="collision" pos="0 0 0" quat="1 0 0 0" mesh="t_spacer__4" material="t_spacer__4_material"/>
+      <!-- Link turret_lower -->
+      <body name="turret_lower" pos="0.03274 -0.00350844 -0.306601" quat="0 1 0 0">
+        <!-- Joint from turret_upper to turret_lower -->
+        <joint axis="0 0 1" name="turret" type="hinge"/>
+        <inertial pos="-0.00138695 0.00113892 0.0259368" mass="0.361121" fullinertia="0.000682483 0.000675162 0.00113231 3.59992e-06 2.79866e-06 -2.27923e-06"/>
+        <!-- Part t_spacer_5 -->
+        <geom type="mesh" class="visual" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_spacer__5" material="t_spacer__5_material"/>
+        <geom type="mesh" class="collision" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_spacer__5" material="t_spacer__5_material"/>
+        <!-- Part t_mg996r -->
+        <geom type="mesh" class="visual" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_mg996r" material="t_mg996r_material"/>
+        <geom type="mesh" class="collision" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_mg996r" material="t_mg996r_material"/>
+        <!-- Part t_lower_base -->
+        <geom type="mesh" class="visual" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_lower_base" material="t_lower_base_material"/>
+        <geom type="mesh" class="collision" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_lower_base" material="t_lower_base_material"/>
+        <!-- Part t_outer_bearing -->
+        <geom type="mesh" class="visual" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_outer_bearing" material="t_outer_bearing_material"/>
+        <geom type="mesh" class="collision" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_outer_bearing" material="t_outer_bearing_material"/>
+        <!-- Part t_spacer_6 -->
+        <geom type="mesh" class="visual" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_spacer__6" material="t_spacer__6_material"/>
+        <geom type="mesh" class="collision" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_spacer__6" material="t_spacer__6_material"/>
+        <!-- Part t_spacer_7 -->
+        <geom type="mesh" class="visual" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_spacer__7" material="t_spacer__7_material"/>
+        <geom type="mesh" class="collision" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_spacer__7" material="t_spacer__7_material"/>
+        <!-- Part t_spacer_8 -->
+        <geom type="mesh" class="visual" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_spacer__8" material="t_spacer__8_material"/>
+        <geom type="mesh" class="collision" pos="-0.03274 -0.00350844 -0.306601" quat="0 1 0 0" mesh="t_spacer__8" material="t_spacer__8_material"/>
+      </body>
+      <!-- Link upper_arm -->
+      <body name="upper_arm" pos="0.00947546 -0.00350844 -0.25952" quat="0.5 0.5 0.5 0.5">
+        <!-- Joint from turret_upper to upper_arm -->
+        <joint axis="0 0 1" name="shoulder" type="hinge"/>
+        <inertial pos="3.05605e-06 0.120114 0.00822111" mass="0.137708" fullinertia="0.000781563 0.000100051 0.00069926 1.27787e-07 -9.6084e-08 0.000110129"/>
+        <!-- Part e_bearing -->
+        <geom type="mesh" class="visual" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="e_bearing" material="e_bearing_material"/>
+        <geom type="mesh" class="collision" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="e_bearing" material="e_bearing_material"/>
+        <!-- Part s1_horn -->
+        <geom type="mesh" class="visual" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="s1_horn" material="s1_horn_material"/>
+        <geom type="mesh" class="collision" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="s1_horn" material="s1_horn_material"/>
+        <!-- Part s2_horn -->
+        <geom type="mesh" class="visual" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="s2_horn" material="s2_horn_material"/>
+        <geom type="mesh" class="collision" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="s2_horn" material="s2_horn_material"/>
+        <!-- Part s -->
+        <geom type="mesh" class="visual" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="s" material="s_material"/>
+        <geom type="mesh" class="collision" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="s" material="s_material"/>
+        <!-- Part e_mg996r -->
+        <geom type="mesh" class="visual" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="e_mg996r" material="e_mg996r_material"/>
+        <geom type="mesh" class="collision" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="e_mg996r" material="e_mg996r_material"/>
+        <!-- Part e_washer_1 -->
+        <geom type="mesh" class="visual" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="e_washer_1" material="e_washer_1_material"/>
+        <geom type="mesh" class="collision" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="e_washer_1" material="e_washer_1_material"/>
+        <!-- Part e_washer_2 -->
+        <geom type="mesh" class="visual" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="e_washer_2" material="e_washer_2_material"/>
+        <geom type="mesh" class="collision" pos="0.00350844 0.25952 -0.00947546" quat="0.5 -0.5 -0.5 -0.5" mesh="e_washer_2" material="e_washer_2_material"/>
+        <!-- Link forearm -->
+        <body name="forearm" pos="-0 0.18358 0.00393545" quat="1 0 0 -0">
+          <!-- Joint from upper_arm to forearm -->
+          <joint axis="0 0 1" name="elbow" type="hinge"/>
+          <inertial pos="5.2248e-05 0.0811438 0.033248" mass="0.116546" fullinertia="0.00034293 8.95439e-05 0.00026716 4.00572e-07 1.11233e-07 -3.88112e-05"/>
+          <!-- Part wp_mg996r -->
+          <geom type="mesh" class="visual" pos="0.00350844 0.12594 -0.0134109" quat="0.5 -0.5 -0.5 -0.5" mesh="wp_mg996r" material="wp_mg996r_material"/>
+          <geom type="mesh" class="collision" pos="0.00350844 0.12594 -0.0134109" quat="0.5 -0.5 -0.5 -0.5" mesh="wp_mg996r" material="wp_mg996r_material"/>
+          <!-- Part e -->
+          <geom type="mesh" class="visual" pos="0.00350844 0.12594 -0.0134109" quat="0.5 -0.5 -0.5 -0.5" mesh="e" material="e_material"/>
+          <geom type="mesh" class="collision" pos="0.00350844 0.12594 -0.0134109" quat="0.5 -0.5 -0.5 -0.5" mesh="e" material="e_material"/>
+          <!-- Part e_horn -->
+          <geom type="mesh" class="visual" pos="0.00350844 0.12594 -0.0134109" quat="0.5 -0.5 -0.5 -0.5" mesh="e_horn" material="e_horn_material"/>
+          <geom type="mesh" class="collision" pos="0.00350844 0.12594 -0.0134109" quat="0.5 -0.5 -0.5 -0.5" mesh="e_horn" material="e_horn_material"/>
+          <!-- Part wp_bearing -->
+          <geom type="mesh" class="visual" pos="0.00350844 0.12594 -0.0134109" quat="0.5 -0.5 -0.5 -0.5" mesh="wp_bearing" material="wp_bearing_material"/>
+          <geom type="mesh" class="collision" pos="0.00350844 0.12594 -0.0134109" quat="0.5 -0.5 -0.5 -0.5" mesh="wp_bearing" material="wp_bearing_material"/>
+          <!-- Part wp_washer2 -->
+          <geom type="mesh" class="visual" pos="0.00350844 0.12594 -0.0134109" quat="0.5 -0.5 -0.5 -0.5" mesh="wp_washer2" material="wp_washer2_material"/>
+          <geom type="mesh" class="collision" pos="0.00350844 0.12594 -0.0134109" quat="0.5 -0.5 -0.5 -0.5" mesh="wp_washer2" material="wp_washer2_material"/>
+          <!-- Part wp_washer1 -->
+          <geom type="mesh" class="visual" pos="0.00350844 0.12594 -0.0134109" quat="0.5 -0.5 -0.5 -0.5" mesh="wp_washer1" material="wp_washer1_material"/>
+          <geom type="mesh" class="collision" pos="0.00350844 0.12594 -0.0134109" quat="0.5 -0.5 -0.5 -0.5" mesh="wp_washer1" material="wp_washer1_material"/>
+          <!-- Link wrist -->
+          <body name="wrist" pos="0 0.12176 0.0326582" quat="1 0 0 -0">
+            <!-- Joint from forearm to wrist -->
+            <joint axis="0 0 1" name="wristpitch" type="hinge"/>
+            <inertial pos="0.00893471 -0.00541686 -0.0269929" mass="0.0759305" fullinertia="1.5499e-05 2.08782e-05 2.18711e-05 4.85292e-07 -4.17385e-07 1.7834e-08"/>
+            <!-- Part wp_horn -->
+            <geom type="mesh" class="visual" pos="0.00350844 0.05418 -0.0460691" quat="0.5 -0.5 -0.5 -0.5" mesh="wp_horn" material="wp_horn_material"/>
+            <geom type="mesh" class="collision" pos="0.00350844 0.05418 -0.0460691" quat="0.5 -0.5 -0.5 -0.5" mesh="wp_horn" material="wp_horn_material"/>
+            <!-- Part wp_frame -->
+            <geom type="mesh" class="visual" pos="0.00350844 0.05418 -0.0460691" quat="0.5 -0.5 -0.5 -0.5" mesh="wp_frame" material="wp_frame_material"/>
+            <geom type="mesh" class="collision" pos="0.00350844 0.05418 -0.0460691" quat="0.5 -0.5 -0.5 -0.5" mesh="wp_frame" material="wp_frame_material"/>
+            <!-- Part wr_mg996r -->
+            <geom type="mesh" class="visual" pos="0.00350844 0.05418 -0.0460691" quat="0.5 -0.5 -0.5 -0.5" mesh="wr_mg996r" material="wr_mg996r_material"/>
+            <geom type="mesh" class="collision" pos="0.00350844 0.05418 -0.0460691" quat="0.5 -0.5 -0.5 -0.5" mesh="wr_mg996r" material="wr_mg996r_material"/>
+            <!-- Link grabber_frame -->
+            <body name="grabber_frame" pos="-0 0.0134 -0.0268291" quat="0.5 -0.5 -0.5 -0.5">
+              <!-- Joint from wrist to grabber_frame -->
+              <joint axis="0 0 1" name="wristroll" type="hinge"/>
+              <inertial pos="0.00179301 -0.00354631 0.0343396" mass="0.0543482" fullinertia="2.11739e-05 2.15872e-05 1.50519e-05 2.87908e-06 9.65757e-07 -1.96729e-06"/>
+              <!-- Part g_frame -->
+              <geom type="mesh" class="visual" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_frame" material="g_frame_material"/>
+              <geom type="mesh" class="collision" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_frame" material="g_frame_material"/>
+              <!-- Part wr_horn -->
+              <geom type="mesh" class="visual" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="wr_horn" material="wr_horn_material"/>
+              <geom type="mesh" class="collision" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="wr_horn" material="wr_horn_material"/>
+              <!-- Part g_washer7 -->
+              <geom type="mesh" class="visual" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_washer7" material="g_washer7_material"/>
+              <geom type="mesh" class="collision" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_washer7" material="g_washer7_material"/>
+              <!-- Part g_bearing2 -->
+              <geom type="mesh" class="visual" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_bearing2" material="g_bearing2_material"/>
+              <geom type="mesh" class="collision" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_bearing2" material="g_bearing2_material"/>
+              <!-- Part g_spacer1 -->
+              <geom type="mesh" class="visual" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_spacer1" material="g_spacer1_material"/>
+              <geom type="mesh" class="collision" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_spacer1" material="g_spacer1_material"/>
+              <!-- Part g_bearing3 -->
+              <geom type="mesh" class="visual" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_bearing3" material="g_bearing3_material"/>
+              <geom type="mesh" class="collision" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_bearing3" material="g_bearing3_material"/>
+              <!-- Part g_bearing9 -->
+              <geom type="mesh" class="visual" pos="0.123284 0.00559688 0.0551203" quat="0.995242 -0 -0.0974375 -0" mesh="g_bearing9" material="g_bearing9_material"/>
+              <geom type="mesh" class="collision" pos="0.123284 0.00559688 0.0551203" quat="0.995242 -0 -0.0974375 -0" mesh="g_bearing9" material="g_bearing9_material"/>
+              <!-- Part g_spacer2 -->
+              <geom type="mesh" class="visual" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_spacer2" material="g_spacer2_material"/>
+              <geom type="mesh" class="collision" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_spacer2" material="g_spacer2_material"/>
+              <!-- Part g_bearing4 -->
+              <geom type="mesh" class="visual" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_bearing4" material="g_bearing4_material"/>
+              <geom type="mesh" class="collision" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_bearing4" material="g_bearing4_material"/>
+              <!-- Part g_bearing1 -->
+              <geom type="mesh" class="visual" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_bearing1" material="g_bearing1_material"/>
+              <geom type="mesh" class="collision" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_bearing1" material="g_bearing1_material"/>
+              <!-- Part g_washer3 -->
+              <geom type="mesh" class="visual" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_washer3" material="g_washer3_material"/>
+              <geom type="mesh" class="collision" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_washer3" material="g_washer3_material"/>
+              <!-- Part g_spacer3 -->
+              <geom type="mesh" class="visual" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_spacer3" material="g_spacer3_material"/>
+              <geom type="mesh" class="collision" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_spacer3" material="g_spacer3_material"/>
+              <!-- Part g_mg90s -->
+              <geom type="mesh" class="visual" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_mg90s" material="g_mg90s_material"/>
+              <geom type="mesh" class="collision" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_mg90s" material="g_mg90s_material"/>
+              <!-- Part g_washer4 -->
+              <geom type="mesh" class="visual" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_washer4" material="g_washer4_material"/>
+              <geom type="mesh" class="collision" pos="0.12595 0.00559688 0.02789" quat="1 0 0 0" mesh="g_washer4" material="g_washer4_material"/>
+              <!-- Frame closing_gripper2_2 -->
+              <site group="3" name="closing_gripper2_2" pos="-0.00605156 0.000596875 0.0509642" quat="0.707107 0.707107 -0 -0"/>
+              <!-- Frame closing_gripper2_2_z -->
+              <site group="3" name="closing_gripper2_2_z" pos="-0.00605156 -0.0994031 0.0509642" quat="0.707107 0.707107 -0 -0"/>
+              <!-- Frame closing_gripper1_2 -->
+              <site group="3" name="closing_gripper1_2" pos="0.00745181 0.000596875 0.0509642" quat="0.707107 0.707107 -0 -0"/>
+              <!-- Frame closing_gripper1_2_z -->
+              <site group="3" name="closing_gripper1_2_z" pos="0.00745181 -0.0994031 0.0509642" quat="0.707107 0.707107 -0 -0"/>
+              <!-- Link g_crank2 -->
+              <body name="g_crank2" pos="-0.0144501 0.000596875 0.02789" quat="0.703742 -0.703742 -0.0688987 -0.0688987">
+                <!-- Joint from grabber_frame to g_crank2 -->
+                <joint axis="0 0 1" name="gripper2_a" type="hinge"/>
+                <inertial pos="-0.0169134 -0.00573255 0.00248556" mass="0.00952131" fullinertia="5.37768e-07 2.00632e-06 2.50464e-06 -5.61374e-07 -1.581e-09 -5.35e-10"/>
+                <!-- Part g_gear2 -->
+                <geom type="mesh" class="visual" pos="0.140365 -0.00316443 0.005" quat="0.707062 0.707062 -0.00796905 -0.00796905" mesh="g_gear2" material="g_gear2_material"/>
+                <geom type="mesh" class="collision" pos="0.140365 -0.00316443 0.005" quat="0.707062 0.707062 -0.00796905 -0.00796905" mesh="g_gear2" material="g_gear2_material"/>
+                <!-- Part g_washer6 -->
+                <geom type="mesh" class="visual" pos="0.140365 -0.00316443 0.005" quat="0.707062 0.707062 -0.00796905 -0.00796905" mesh="g_washer6" material="g_washer6_material"/>
+                <geom type="mesh" class="collision" pos="0.140365 -0.00316443 0.005" quat="0.707062 0.707062 -0.00796905 -0.00796905" mesh="g_washer6" material="g_washer6_material"/>
+                <!-- Part g_bearing6 -->
+                <geom type="mesh" class="visual" pos="0.140365 -0.00316443 0.005" quat="0.707062 0.707062 -0.00796905 -0.00796905" mesh="g_bearing6" material="g_bearing6_material"/>
+                <geom type="mesh" class="collision" pos="0.140365 -0.00316443 0.005" quat="0.707062 0.707062 -0.00796905 -0.00796905" mesh="g_bearing6" material="g_bearing6_material"/>
+                <!-- Link g_claw2 -->
+                <body name="g_claw2" pos="-0.0284146 -0.00962265 -0.0012" quat="0.995242 -0 0 0.0974379">
+                  <!-- Joint from g_crank2 to g_claw2 -->
+                  <joint axis="0 0 1" name="gripper2_b" type="hinge"/>
+                  <inertial pos="0.00861297 -0.0242957 -0.00179558" mass="0.00888781" fullinertia="1.1167e-06 2.60817e-07 1.27761e-06 3.06623e-07 -3.0046e-08 9.4168e-08"/>
+                  <!-- Part g_bearing5 -->
+                  <geom type="mesh" class="visual" pos="0.168591 0.0102606 0.0062" quat="0.707107 0.707107 -0 -0" mesh="g_bearing5" material="g_bearing5_material"/>
+                  <geom type="mesh" class="collision" pos="0.168591 0.0102606 0.0062" quat="0.707107 0.707107 -0 -0" mesh="g_bearing5" material="g_bearing5_material"/>
+                  <!-- Part g_claw2 -->
+                  <geom type="mesh" class="visual" pos="0.168591 0.0102606 0.0062" quat="0.707107 0.707107 -0 -0" mesh="g_claw2" material="g_claw2_material"/>
+                  <geom type="mesh" class="collision" pos="0.168591 0.0102606 0.0062" quat="0.707107 0.707107 -0 -0" mesh="g_claw2" material="g_claw2_material"/>
+                  <!-- Link g_coupler2 -->
+                  <body name="g_coupler2" pos="0.00839832 -0.0230742 0" quat="0 -0.99408 0.108647 -0">
+                    <!-- Joint from g_claw2 to g_coupler2 -->
+                    <joint axis="0 0 1" name="gripper2_c" type="hinge"/>
+                    <inertial pos="0.0138195 -0.0050299 -0.00363738" mass="0.00219481" fullinertia="4.9746e-08 2.28023e-07 2.67934e-07 7.4796e-08 1.899e-09 -6.91e-10"/>
+                    <!-- Part g_washer5 -->
+                    <geom type="mesh" class="visual" pos="0.160192 -0.0333348 -0.0062" quat="0.707107 -0.707107 0 0" mesh="g_washer5" material="g_washer5_material"/>
+                    <geom type="mesh" class="collision" pos="0.160192 -0.0333348 -0.0062" quat="0.707107 -0.707107 0 0" mesh="g_washer5" material="g_washer5_material"/>
+                    <!-- Part g_linkage2 -->
+                    <geom type="mesh" class="visual" pos="0.160192 -0.0333348 -0.0062" quat="0.707107 -0.707107 -0 -0" mesh="g_linkage2" material="g_linkage2_material"/>
+                    <geom type="mesh" class="collision" pos="0.160192 -0.0333348 -0.0062" quat="0.707107 -0.707107 -0 -0" mesh="g_linkage2" material="g_linkage2_material"/>
+                    <!-- Frame closing_gripper2_1 -->
+                    <site group="3" name="closing_gripper2_1" pos="0.0281908 -0.0102606 -0.0012" quat="1 -0 0 0"/>
+                    <!-- Frame closing_gripper2_1_z -->
+                    <site group="3" name="closing_gripper2_1_z" pos="0.0281908 -0.0102606 0.0988" quat="1 -0 0 0"/>
+                  </body>
+                </body>
+              </body>
+              <!-- Link g_crank1 -->
+              <body name="g_crank1" pos="0.0158501 -0.00425312 0.02789" quat="0.702912 0.702912 0.076909 -0.076909">
+                <!-- Joint from grabber_frame to g_crank1 -->
+                <joint axis="0 0 1" name="gripper1_a" type="hinge"/>
+                <inertial pos="0.0149671 0.00544538 -0.00710505" mass="0.0106903" fullinertia="6.27306e-07 2.32142e-06 2.88609e-06 -6.99279e-07 3.5318e-08 1.2849e-08"/>
+                <!-- Part g_horn -->
+                <geom type="mesh" class="visual" pos="0.1101 0 -0.00985" quat="0.707107 -0.707107 -0 0" mesh="g_horn" material="g_horn_material"/>
+                <geom type="mesh" class="collision" pos="0.1101 0 -0.00985" quat="0.707107 -0.707107 -0 0" mesh="g_horn" material="g_horn_material"/>
+                <!-- Part g_gear1 -->
+                <geom type="mesh" class="visual" pos="0.1101 -0 -0.00985" quat="0.707107 -0.707107 -0 0" mesh="g_gear1" material="g_gear1_material"/>
+                <geom type="mesh" class="collision" pos="0.1101 -0 -0.00985" quat="0.707107 -0.707107 -0 0" mesh="g_gear1" material="g_gear1_material"/>
+                <!-- Part g_washer2 -->
+                <geom type="mesh" class="visual" pos="0.1101 -0 -0.00985" quat="0.707107 -0.707107 -0 0" mesh="g_washer2" material="g_washer2_material"/>
+                <geom type="mesh" class="collision" pos="0.1101 -0 -0.00985" quat="0.707107 -0.707107 -0 0" mesh="g_washer2" material="g_washer2_material"/>
+                <!-- Part g_bearing8 -->
+                <geom type="mesh" class="visual" pos="0.1101 -0 -0.00985" quat="0.707107 -0.707107 -0 0" mesh="g_bearing8" material="g_bearing8_material"/>
+                <geom type="mesh" class="collision" pos="0.1101 -0 -0.00985" quat="0.707107 -0.707107 -0 0" mesh="g_bearing8" material="g_bearing8_material"/>
+                <!-- Link g_claw1 -->
+                <body name="g_claw1" pos="0.0281908 0.0102606 -0.00365" quat="0 0.994067 0.108766 -0">
+                  <!-- Joint from g_crank1 to g_claw1 -->
+                  <joint axis="0 0 1" name="gripper1_b" type="hinge"/>
+                  <inertial pos="-0.00861297 -0.0242957 -0.00179558" mass="0.00888781" fullinertia="1.1167e-06 2.60817e-07 1.27761e-06 -3.06623e-07 3.0046e-08 9.4168e-08"/>
+                  <!-- Part g_bearing7 -->
+                  <geom type="mesh" class="visual" pos="0.0819092 0.0102606 0.0062" quat="0.707107 0.707107 0 -0" mesh="g_bearing7" material="g_bearing7_material"/>
+                  <geom type="mesh" class="collision" pos="0.0819092 0.0102606 0.0062" quat="0.707107 0.707107 0 -0" mesh="g_bearing7" material="g_bearing7_material"/>
+                  <!-- Part g_claw1 -->
+                  <geom type="mesh" class="visual" pos="0.0819092 0.0102606 0.0062" quat="0.707107 0.707107 0 -0" mesh="g_claw1" material="g_claw1_material"/>
+                  <geom type="mesh" class="collision" pos="0.0819092 0.0102606 0.0062" quat="0.707107 0.707107 0 -0" mesh="g_claw1" material="g_claw1_material"/>
+                  <!-- Link g_coupler1 -->
+                  <body name="g_coupler1" pos="-0.00839832 -0.0230742 0" quat="0 -0.994067 -0.108766 0">
+                    <!-- Joint from g_claw1 to g_coupler1 -->
+                    <joint axis="0 0 1" name="gripper1_c" type="hinge"/>
+                    <inertial pos="-0.0138196 -0.0050299 -0.00363738" mass="0.00219481" fullinertia="4.9746e-08 2.28023e-07 2.67934e-07 -7.4796e-08 -1.899e-09 -6.91e-10"/>
+                    <!-- Part g_linkage1 -->
+                    <geom type="mesh" class="visual" pos="0.0903075 -0.0333348 -0.0062" quat="0.707107 -0.707107 -0 0" mesh="g_linkage1" material="g_linkage1_material"/>
+                    <geom type="mesh" class="collision" pos="0.0903075 -0.0333348 -0.0062" quat="0.707107 -0.707107 -0 0" mesh="g_linkage1" material="g_linkage1_material"/>
+                    <!-- Part g_washer1 -->
+                    <geom type="mesh" class="visual" pos="0.0903075 -0.0333348 -0.0062" quat="0.707107 -0.707107 -0 0" mesh="g_washer1" material="g_washer1_material"/>
+                    <geom type="mesh" class="collision" pos="0.0903075 -0.0333348 -0.0062" quat="0.707107 -0.707107 -0 0" mesh="g_washer1" material="g_washer1_material"/>
+                    <!-- Frame closing_gripper1_1 -->
+                    <site group="3" name="closing_gripper1_1" pos="-0.0281908 -0.0102606 -0.0012" quat="1 0 -0 0"/>
+                    <!-- Frame closing_gripper1_1_z -->
+                    <site group="3" name="closing_gripper1_1_z" pos="-0.0281908 -0.0102606 0.0988" quat="1 0 -0 0"/>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <asset>
+    <mesh file="t_spacer.stl"/>
+    <mesh file="s2_mg996r.stl"/>
+    <mesh file="t_upper_base.stl"/>
+    <mesh file="t_inner_ring.stl"/>
+    <mesh file="t_spacer__2.stl"/>
+    <mesh file="t_horn.stl"/>
+    <mesh file="t_spacer__3.stl"/>
+    <mesh file="t_pin.stl"/>
+    <mesh file="s1_mg996r.stl"/>
+    <mesh file="t_spacer__4.stl"/>
+    <mesh file="t_spacer__5.stl"/>
+    <mesh file="t_mg996r.stl"/>
+    <mesh file="t_lower_base.stl"/>
+    <mesh file="t_outer_bearing.stl"/>
+    <mesh file="t_spacer__6.stl"/>
+    <mesh file="t_spacer__7.stl"/>
+    <mesh file="t_spacer__8.stl"/>
+    <mesh file="e_bearing.stl"/>
+    <mesh file="s1_horn.stl"/>
+    <mesh file="s2_horn.stl"/>
+    <mesh file="s.stl"/>
+    <mesh file="e_mg996r.stl"/>
+    <mesh file="e_washer_1.stl"/>
+    <mesh file="e_washer_2.stl"/>
+    <mesh file="wp_mg996r.stl"/>
+    <mesh file="e.stl"/>
+    <mesh file="e_horn.stl"/>
+    <mesh file="wp_bearing.stl"/>
+    <mesh file="wp_washer2.stl"/>
+    <mesh file="wp_washer1.stl"/>
+    <mesh file="wp_horn.stl"/>
+    <mesh file="wp_frame.stl"/>
+    <mesh file="wr_mg996r.stl"/>
+    <mesh file="g_frame.stl"/>
+    <mesh file="wr_horn.stl"/>
+    <mesh file="g_washer7.stl"/>
+    <mesh file="g_bearing2.stl"/>
+    <mesh file="g_spacer1.stl"/>
+    <mesh file="g_bearing3.stl"/>
+    <mesh file="g_bearing9.stl"/>
+    <mesh file="g_spacer2.stl"/>
+    <mesh file="g_bearing4.stl"/>
+    <mesh file="g_bearing1.stl"/>
+    <mesh file="g_washer3.stl"/>
+    <mesh file="g_spacer3.stl"/>
+    <mesh file="g_mg90s.stl"/>
+    <mesh file="g_washer4.stl"/>
+    <mesh file="g_gear2.stl"/>
+    <mesh file="g_washer6.stl"/>
+    <mesh file="g_bearing6.stl"/>
+    <mesh file="g_bearing5.stl"/>
+    <mesh file="g_claw2.stl"/>
+    <mesh file="g_washer5.stl"/>
+    <mesh file="g_linkage2.stl"/>
+    <mesh file="g_horn.stl"/>
+    <mesh file="g_gear1.stl"/>
+    <mesh file="g_washer2.stl"/>
+    <mesh file="g_bearing8.stl"/>
+    <mesh file="g_bearing7.stl"/>
+    <mesh file="g_claw1.stl"/>
+    <mesh file="g_linkage1.stl"/>
+    <mesh file="g_washer1.stl"/>
+    <material name="t_spacer_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="s2_mg996r_material" rgba="1 0 0 1"/>
+    <material name="t_upper_base_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="t_inner_ring_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="t_spacer__2_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="t_horn_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="t_spacer__3_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="t_pin_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="s1_mg996r_material" rgba="1 0 0 1"/>
+    <material name="t_spacer__4_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="t_spacer__5_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="t_mg996r_material" rgba="1 0 0 1"/>
+    <material name="t_lower_base_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="t_outer_bearing_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="t_spacer__6_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="t_spacer__7_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="t_spacer__8_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="e_bearing_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="s1_horn_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="s2_horn_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="s_material" rgba="0.647059 0.647059 0.647059 1"/>
+    <material name="e_mg996r_material" rgba="1 0 0 1"/>
+    <material name="e_washer_1_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="e_washer_2_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="wp_mg996r_material" rgba="1 0 0 1"/>
+    <material name="e_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="e_horn_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="wp_bearing_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="wp_washer2_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="wp_washer1_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="wp_horn_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="wp_frame_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="wr_mg996r_material" rgba="1 0 0 1"/>
+    <material name="g_frame_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="wr_horn_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_washer7_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_bearing2_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_spacer1_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_bearing3_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_bearing9_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_spacer2_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_bearing4_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_bearing1_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_washer3_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_spacer3_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_mg90s_material" rgba="0.486275 0.486275 0.486275 1"/>
+    <material name="g_washer4_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_gear2_material" rgba="0.647059 0.647059 0.647059 1"/>
+    <material name="g_washer6_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_bearing6_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_bearing5_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_claw2_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_washer5_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_linkage2_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_horn_material" rgba="0.180392 0.180392 0.180392 1"/>
+    <material name="g_gear1_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_washer2_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_bearing8_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_bearing7_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_claw1_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_linkage1_material" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="g_washer1_material" rgba="0.615686 0.811765 0.929412 1"/>
+  </asset>
+  <actuator>
+    <position class="my-arm" name="turret" joint="turret" forcerange="-1.07 1.07"/>
+    <position class="my-arm" name="shoulder" joint="shoulder" forcerange="-2.14 2.14"/>
+    <position class="my-arm" name="elbow" joint="elbow" forcerange="-1.07 1.07"/>
+    <position class="my-arm" name="wristpitch" joint="wristpitch" forcerange="-1.07 1.07"/>
+    <position class="my-arm" name="wristroll" joint="wristroll" forcerange="-1.07 1.07"/>
+    <position class="my-arm" name="gripper1_a" joint="gripper1_a" forcerange="-0.19 0.19"/>
+  </actuator>
+  <equality>
+    <connect site1="closing_gripper2_1" site2="closing_gripper2_2" solref="0.004 1" solimp="0.99 0.999 0.001"/>
+    <connect site1="closing_gripper2_1_z" site2="closing_gripper2_2_z" solref="0.004 1" solimp="0.99 0.999 0.001"/>
+    <connect site1="closing_gripper1_1" site2="closing_gripper1_2" solref="0.004 1" solimp="0.99 0.999 0.001"/>
+    <connect site1="closing_gripper1_1_z" site2="closing_gripper1_2_z" solref="0.004 1" solimp="0.99 0.999 0.001"/>
+  </equality>
+</mujoco>
