@@ -5,6 +5,9 @@ import numpy as np
 from ikpy.chain import Chain
 
 
+def normalize(actuators: list[float]) -> list[float]:
+    return actuators[:6] # turret, shoulder, elbow, wrist pitch, wrist roll, grabber
+
 def save_current_plot(currents: list[float], times: list[float]):
     plt.plot(times, currents)
     plt.title("Grabber Current Over Time")

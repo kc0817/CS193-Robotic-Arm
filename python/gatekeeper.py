@@ -3,11 +3,12 @@ import os
 import threading
 
 import numpy as np
+from command_io import Command_IO
 from dotenv import load_dotenv
 from helpers import calc_fk, print_list, save_current_plot, to_rad
 from ikpy.chain import Chain
 from input_functions import *
-from serial_io import SerialIO
+from sim import run_sim, sim_queue
 
 # used environment variables to easily see all tunable parameters for this program
 load_dotenv()
@@ -35,13 +36,16 @@ grabber_state = 0
 # FOR GRADERS THAT MIGHT TRY TO RUN THIS PROGRAM:
 # set the enabled argument to False (so that the serial wrapper doesn't actually
 # try to find a nonexistent Arduino
-serial_io = SerialIO(ARDUINO_VID, enabled=True)
+should_run_sim = True
+serial_io = Command_IO(ARDUINO_VID, enabled=False, sim_queue=(sim_queue if should_run_sim else None))
 
 # creating daemon threads so they die when main thread ends
 terminal_thread = threading.Thread(target=read_terminal_input, daemon=True)
 terminal_thread.start()
-# gamepad_thread = threading.Thread(target=read_gamepad_input, daemon=True)
-# gamepad_thread.start()
+
+if should_run_sim:
+    threading.Thread(target=run_sim, daemon=True).start()
+
 
 def update_joints(new_joints):
     global target_pos, target_pitch

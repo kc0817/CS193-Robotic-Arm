@@ -5,12 +5,12 @@
     "additional_xml": "gripper_coupling.xml",
     
     "joint_properties": {
-        "turret": { "forcerange": 1.07 },
-        "shoulder": { "forcerange": 2.14 },
-        "elbow": { "forcerange": 1.07 },
-        "wristpitch": { "forcerange": 1.07 },
-        "wristroll": { "forcerange": 1.07 },
-        "gripper1_a": { "forcerange": 0.19 },
+        "turret": { "forcerange": 1.07, "limits": [-1.431, 1.431] },
+        "shoulder": { "forcerange": 2.14, "limits": [-1.304, 1.478] },
+        "elbow": { "forcerange": 1.07, "limits": [-0.777, 2.068 ] },
+        "wristpitch": { "forcerange": 1.07, "limits": [-1.335, 1.510] },
+        "wristroll": { "forcerange": 1.07, "limits": [-1.431, 1.431] },
+        "gripper1_a": { "forcerange": 0.19, "limits": [0, 1.222] },
         "gripper1_b": { "actuated": false },
         "gripper1_c": { "actuated": false },
         "gripper2_a": { "actuated": false },

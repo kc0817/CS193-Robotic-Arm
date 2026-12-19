@@ -5,7 +5,7 @@ import serial.tools.list_ports
 from serial.serialutil import SerialException
 
 """
-A serial wrapper that handles the serial IO
+A wrapper that handles reading and writing commands to arduino and writing commands to mujoco sim
 
 I created this wrapper because there are 2 pipes of data transfer in this program:
 The first is between the input source and the gatekeeper
@@ -13,10 +13,11 @@ The second is the serial connection between the gatekeeper and the Arduino scrip
 
 This wrapper handles the second pipe
 """
-class SerialIO:
-    def __init__(self, VID: int, enabled=True):
+class Command_IO:
+    def __init__(self, VID: int, enabled=True, sim_queue = None):
         self.port = None
         self.enabled = enabled
+        self.sim_queue = sim_queue
 
         if self.enabled:
             # searching through all serial ports on this computer to find matching VID
@@ -71,22 +72,27 @@ class SerialIO:
             self.port.write(("unlock " + joint_name + "\n").encode())
 
     def write_move_joints(self, angles: Sequence[float | None]):
+        out_str = "move "
+        for angle in angles:
+            if angle is not None:
+                out_str += str(angle)
+            out_str += ","
         if self.enabled:
-            out_str = "move "
-            for angle in angles:
-                if angle is not None:
-                    out_str += str(angle)
-                out_str += ","
             self.port.write((out_str + "\n").encode())
+        if self.sim_queue is not None:
+            self.sim_queue.put(out_str)
+        
     
     def write_blocking_move_joints(self, angles: Sequence[float | None]):
+        out_str = "move_blocking "
+        for angle in angles:
+            if angle is not None:
+                out_str += str(angle)
+            out_str += ","
         if self.enabled:
-            out_str = "move_blocking "
-            for angle in angles:
-                if angle is not None:
-                    out_str += str(angle)
-                out_str += ","
             self.port.write((out_str + "\n").encode())
+        if self.sim_queue is not None:
+            self.sim_queue.put(out_str)
     
     def write_get_locks(self): 
         if self.enabled:
