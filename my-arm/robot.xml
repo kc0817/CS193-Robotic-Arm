@@ -429,7 +429,7 @@
     <!-- two MG996Rs in parallel: double the stall torque, same speed, second rotor added as armature -->
     <dcmotor name="shoulder" joint="shoulder" nominal="6 2.14 7.5" input="pos" controller="30 0 2.0 0 0 6" armature="0.005" ctrlrange="-1.304 1.478"/>
     <dcmotor name="elbow" joint="elbow" nominal="6 1.07 7.5" input="pos" controller="15 0 0.8 0 0 6" ctrlrange="-0.777 2.068"/>
-    <dcmotor name="wristpitch" joint="wristpitch" nominal="6 1.07 7.5" input="pos" controller="15 0 0.55 0 0 6" ctrlrange="-1.335 1.51"/>
+    <dcmotor name="wristpitch" joint="wristpitch" nominal="6 1.07 7.5" input="pos" controller="15 0 0.55 0 0 6" ctrlrange="-1.335 1.510"/>
     <dcmotor name="wristroll" joint="wristroll" nominal="6 1.07 7.5" input="pos" controller="15 0 0.55 0 0 6" ctrlrange="-1.431 1.431"/>
     <!-- MG90S servo (6 V datasheet: 2.2 kgf*cm = 0.216 N*m stall, 0.08 s/60deg = 13.1 rad/s no-load).
          Its rotor inertia is the armature="0.0003" on the gripper1_a joint; the other gripper joints are

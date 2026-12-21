@@ -82,6 +82,8 @@ class Command_IO:
         if self.sim_queue is not None:
             self.sim_queue.put(out_str)
         
+    def hardware_enabled(self):
+        return self.enabled
     
     def write_blocking_move_joints(self, angles: Sequence[float | None]):
         out_str = "move_blocking "

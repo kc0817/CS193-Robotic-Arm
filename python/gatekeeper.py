@@ -1,6 +1,7 @@
 import math
 import os
 import threading
+import time
 
 import numpy as np
 from command_io import Command_IO
@@ -26,8 +27,8 @@ home_pos: list[float] = [0, -45, 80, 55, 0, 0]
 chain = Chain.from_urdf_file("arm.urdf")
 
 # sideways (y) offset of the arm's plane from the turret axis, from the elbow (-.00495)
-# and wrist pitch (.0185) joint origins in arm.urdf
-ARM_PLANE_OFFSET = .0185 - .00495
+# and wrist pitch (.01845) joint origins in arm.urdf
+ARM_PLANE_OFFSET = sum(chain.links[i].origin_translation[1] for i in range(1, len(chain.links)))
 
 # calculating initial end effector pose
 target_pos, target_pitch = calc_fk(chain, home_pos)
@@ -215,6 +216,9 @@ while True:
             pos_iters = math.ceil(float(np.max(np.abs(total_pos_disp))) / move_pos_step)
             pitch_iters = math.ceil(abs(float(total_pitch_disp)) / move_pitch_step)
             # lerping end effector target position to create smoother movement
+
+            trajectory = []
+
             while i < max(pos_iters, pitch_iters):
                 # calculating current targets
                 pos_error = np.linalg.norm(target_pos - end_target_pos)
@@ -233,7 +237,7 @@ while True:
                 # constraint stops the turret from rotating and y movement gets ignored.
                 # the arm's plane is offset sideways from the turret axis, so correct for that
                 horiz_dist = math.hypot(target_pos[0], target_pos[1])
-                if horiz_dist > ARM_PLANE_OFFSET:
+                if horiz_dist > abs(ARM_PLANE_OFFSET):
                     turret_rad = math.atan2(target_pos[1], target_pos[0]) - math.asin(ARM_PLANE_OFFSET / horiz_dist)
                 else:
                     turret_rad = to_rad(joint_targets[0])
@@ -251,10 +255,17 @@ while True:
                     target_orientation=direction)
                 angles_list = [result[i] * 180/math.pi for i in range(1, len(result)-1)]
                 angles_list.append(joint_targets[len(joint_targets)-1])
-                joint_targets = angles_list
-                serial_io.write_blocking_move_joints(joint_targets)
-                error += "\n" + str(serial_io.get_response())
+                trajectory.append(angles_list)
                 i += 1
+
+            print("done planning; starting motion")
+            for t in trajectory:
+                joint_targets = t
+                serial_io.write_blocking_move_joints(joint_targets)
+                if serial_io.hardware_enabled():
+                    error += "\n" + str(serial_io.get_response())
+                else:
+                    time.sleep(.05)
 
     else:
         error = "Unrecognized command: " + cmd
