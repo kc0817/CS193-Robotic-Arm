@@ -31,7 +31,10 @@ def run_sim():
             for i in range(len(angles)):
                 if angles[i] == "":
                     continue
-                data.ctrl[i] = float(angles[i]) * math.pi / 180
+                if i == 5:
+                    data.ctrl[5] = (1 - float(angles[i])) * 1.222
+                else:
+                    data.ctrl[i] = float(angles[i]) * math.pi / 180
              
         with v.lock():
             for i in range(steps_per_frame):

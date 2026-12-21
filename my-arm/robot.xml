@@ -6,7 +6,7 @@
   <default>
     <default class="my-arm">
       <joint frictionloss="0" armature="0.005"/>
-      <position kp="50" dampratio="1"/>
+      <position kp="30" kv="0"/>
       <default class="visual">
         <geom type="mesh" contype="0" conaffinity="0" group="2"/>
       </default>
@@ -200,7 +200,7 @@
                 <!-- Link g_crank2 -->
                 <body name="g_crank2" pos="-0.0144501 0.000596875 0.02789" quat="0.703742 -0.703742 -0.0688987 -0.0688987">
                   <!-- Joint from grabber_frame to g_crank2 -->
-                  <joint axis="0 0 1" name="gripper2_a" type="hinge"/>
+                  <joint axis="0 0 1" name="gripper2_a" type="hinge" armature="0.0001"/>
                   <inertial pos="-0.0169134 -0.00573255 0.00248556" mass="0.00952131" fullinertia="5.37768e-07 2.00632e-06 2.50464e-06 -5.61374e-07 -1.581e-09 -5.35e-10"/>
                   <!-- Part g_gear2 -->
                   <geom type="mesh" class="visual" pos="0.140365 -0.00316443 0.005" quat="0.707062 0.707062 -0.00796905 -0.00796905" mesh="g_gear2" material="g_gear2_material"/>
@@ -214,7 +214,7 @@
                   <!-- Link g_claw2 -->
                   <body name="g_claw2" pos="-0.0284146 -0.00962265 -0.0012" quat="0.995242 -0 0 0.0974379">
                     <!-- Joint from g_crank2 to g_claw2 -->
-                    <joint axis="0 0 1" name="gripper2_b" type="hinge"/>
+                    <joint axis="0 0 1" name="gripper2_b" type="hinge" armature="0.0001"/>
                     <inertial pos="0.00861297 -0.0242957 -0.00179558" mass="0.00888781" fullinertia="1.1167e-06 2.60817e-07 1.27761e-06 3.06623e-07 -3.0046e-08 9.4168e-08"/>
                     <!-- Part g_bearing5 -->
                     <geom type="mesh" class="visual" pos="0.168591 0.0102606 0.0062" quat="0.707107 0.707107 -0 -0" mesh="g_bearing5" material="g_bearing5_material"/>
@@ -225,7 +225,7 @@
                     <!-- Link g_coupler2 -->
                     <body name="g_coupler2" pos="0.00839832 -0.0230742 0" quat="0 -0.99408 0.108647 -0">
                       <!-- Joint from g_claw2 to g_coupler2 -->
-                      <joint axis="0 0 1" name="gripper2_c" type="hinge"/>
+                      <joint axis="0 0 1" name="gripper2_c" type="hinge" armature="0.0001"/>
                       <inertial pos="0.0138195 -0.0050299 -0.00363738" mass="0.00219481" fullinertia="4.9746e-08 2.28023e-07 2.67934e-07 7.4796e-08 1.899e-09 -6.91e-10"/>
                       <!-- Part g_washer5 -->
                       <geom type="mesh" class="visual" pos="0.160192 -0.0333348 -0.0062" quat="0.707107 -0.707107 0 0" mesh="g_washer5" material="g_washer5_material"/>
@@ -243,7 +243,7 @@
                 <!-- Link g_crank1 -->
                 <body name="g_crank1" pos="0.0158501 -0.00425312 0.02789" quat="0.702912 0.702912 0.076909 -0.076909">
                   <!-- Joint from grabber_frame to g_crank1 -->
-                  <joint axis="0 0 1" name="gripper1_a" type="hinge" range="0 1.222"/>
+                  <joint axis="0 0 1" name="gripper1_a" type="hinge" range="0 1.222" armature="0.0003"/>
                   <inertial pos="0.0149671 0.00544538 -0.00710505" mass="0.0106903" fullinertia="6.27306e-07 2.32142e-06 2.88609e-06 -6.99279e-07 3.5318e-08 1.2849e-08"/>
                   <!-- Part g_horn -->
                   <geom type="mesh" class="visual" pos="0.1101 -0 -0.00985" quat="0.707107 -0.707107 -0 0" mesh="g_horn" material="g_horn_material"/>
@@ -260,7 +260,7 @@
                   <!-- Link g_claw1 -->
                   <body name="g_claw1" pos="0.0281908 0.0102606 -0.00365" quat="0 0.994067 0.108766 -0">
                     <!-- Joint from g_crank1 to g_claw1 -->
-                    <joint axis="0 0 1" name="gripper1_b" type="hinge"/>
+                    <joint axis="0 0 1" name="gripper1_b" type="hinge" armature="0.0001"/>
                     <inertial pos="-0.00861297 -0.0242957 -0.00179558" mass="0.00888781" fullinertia="1.1167e-06 2.60817e-07 1.27761e-06 -3.06623e-07 3.0046e-08 9.4168e-08"/>
                     <!-- Part g_bearing7 -->
                     <geom type="mesh" class="visual" pos="0.0819092 0.0102606 0.0062" quat="0.707107 0.707107 0 -0" mesh="g_bearing7" material="g_bearing7_material"/>
@@ -271,7 +271,7 @@
                     <!-- Link g_coupler1 -->
                     <body name="g_coupler1" pos="-0.00839832 -0.0230742 0" quat="0 -0.994067 -0.108766 0">
                       <!-- Joint from g_claw1 to g_coupler1 -->
-                      <joint axis="0 0 1" name="gripper1_c" type="hinge"/>
+                      <joint axis="0 0 1" name="gripper1_c" type="hinge" armature="0.0001"/>
                       <inertial pos="-0.0138196 -0.0050299 -0.00363738" mass="0.00219481" fullinertia="4.9746e-08 2.28023e-07 2.67934e-07 -7.4796e-08 -1.899e-09 -6.91e-10"/>
                       <!-- Part g_linkage1 -->
                       <geom type="mesh" class="visual" pos="0.0903075 -0.0333348 -0.0062" quat="0.707107 -0.707107 -0 0" mesh="g_linkage1" material="g_linkage1_material"/>
@@ -420,12 +420,21 @@
     <material name="g_washer1_material" rgba="0.615686 0.811765 0.929412 1"/>
   </asset>
   <actuator>
-    <position class="my-arm" name="turret" joint="turret" forcerange="-1.07 1.07" inheritrange="1"/>
-    <position class="my-arm" name="shoulder" joint="shoulder" forcerange="-2.14 2.14" inheritrange="1"/>
-    <position class="my-arm" name="elbow" joint="elbow" forcerange="-1.07 1.07" inheritrange="1"/>
-    <position class="my-arm" name="wristpitch" joint="wristpitch" forcerange="-1.07 1.07" inheritrange="1"/>
-    <position class="my-arm" name="wristroll" joint="wristroll" forcerange="-1.07 1.07" inheritrange="1"/>
-    <position class="my-arm" name="gripper1_a" joint="gripper1_a" forcerange="-0.19 0.19" inheritrange="1"/>
+    <!-- MG996R servos as DC motors. nominal = "voltage stall_torque no_load_speed" (6 V datasheet:
+         11 kgf*cm = 1.07 N*m, 0.14 s/60deg = 7.5 rad/s). ctrl = target angle (rad) via input="pos".
+         controller = "kp ki kd slewmax Imax Vmax"; kp/kd in torque units, kd ~ 2*sqrt(kp * joint inertia).
+         Rotor inertia comes from the my-arm class's joint armature. The voltage clamp (Vmax) produces the
+         stall torque and the no-load speed limit, so no forcerange is needed. ctrlrange copies the joint range. -->
+    <dcmotor name="turret" joint="turret" nominal="6 1.07 7.5" input="pos" controller="15 0 0.7 0 0 6" ctrlrange="-1.431 1.431"/>
+    <!-- two MG996Rs in parallel: double the stall torque, same speed, second rotor added as armature -->
+    <dcmotor name="shoulder" joint="shoulder" nominal="6 2.14 7.5" input="pos" controller="30 0 2.0 0 0 6" armature="0.005" ctrlrange="-1.304 1.478"/>
+    <dcmotor name="elbow" joint="elbow" nominal="6 1.07 7.5" input="pos" controller="15 0 0.8 0 0 6" ctrlrange="-0.777 2.068"/>
+    <dcmotor name="wristpitch" joint="wristpitch" nominal="6 1.07 7.5" input="pos" controller="15 0 0.55 0 0 6" ctrlrange="-1.335 1.51"/>
+    <dcmotor name="wristroll" joint="wristroll" nominal="6 1.07 7.5" input="pos" controller="15 0 0.55 0 0 6" ctrlrange="-1.431 1.431"/>
+    <!-- MG90S servo (6 V datasheet: 2.2 kgf*cm = 0.216 N*m stall, 0.08 s/60deg = 13.1 rad/s no-load).
+         Its rotor inertia is the armature="0.0003" on the gripper1_a joint; the other gripper joints are
+         passive linkage joints with a small armature="0.0001" only for numerical stability. -->
+    <dcmotor name="gripper1_a" joint="gripper1_a" nominal="6 0.216 13.1" input="pos" controller="3 0 0.08 0 0 6" ctrlrange="0 1.222"/>
   </actuator>
   <equality>
     <connect site1="closing_gripper2_1" site2="closing_gripper2_2" solref="0.004 1" solimp="0.99 0.999 0.001"/>
