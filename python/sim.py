@@ -55,8 +55,7 @@ def run_sim():
     prev_time = time.time()
     while True:
         cur_time = time.time()
-        if (cur_time - prev_time < desired_dt):
-            continue
+        time.sleep(max(0, desired_dt -  (cur_time - prev_time)))
         prev_time = cur_time
 
         if not sim_queue.empty():

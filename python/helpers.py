@@ -33,5 +33,7 @@ def calc_fk(chain: Chain, joint_targets: list[float]) -> tuple[np.ndarray, float
     T = chain.forward_kinematics(angles_list_rad)
     pos = T[:3, 3]
     tip_dir = T[:3, 2]
-    pitch = math.atan2(tip_dir[2], math.sqrt(tip_dir[0]**2 + tip_dir[1]**2))
+    # pitch is the angle of the tip from the vertical (+z) axis:
+    # 0 = pointing straight up, 90 = horizontal, 180 = straight down
+    pitch = math.atan2(math.sqrt(tip_dir[0]**2 + tip_dir[1]**2), tip_dir[2])
     return pos, to_deg(pitch)

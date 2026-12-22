@@ -561,9 +561,10 @@ void updateJoints()
   {
     if (!grabber.isMoving())
     {
-      sendLiveCurrent = false;
       grabberClosing = false;
-      writeBack({String("done")});
+      if (sendLiveCurrent)
+        writeBack({String("done")});
+      sendLiveCurrent = false;
     }
     else if (grabberCurrent < graspCurrentThreshold_mA)
     {
