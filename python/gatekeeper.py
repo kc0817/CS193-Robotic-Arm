@@ -5,7 +5,7 @@ import time
 import traceback
 
 import numpy as np
-from analytic_ik import ARM_PLANE_OFFSET
+from analytic_ik import calc_ik
 from command_io import Command_IO
 from dotenv import load_dotenv
 from helpers import calc_fk, print_list, save_current_plot, to_rad
@@ -25,6 +25,9 @@ joint_names = ["t", "s", "e", "wp", "wr", "g"]
 joint_targets: list[float] = [0, 0, 0, 0, 0, 0]
 abs_targets: list[float] = [0, 0, 0, 0, 0, 0]
 home_pos: list[float] = [0, -45, 80, 55, 0, 0]
+
+link_lengths = np.array([.1828, .1218, .01975 + .09989])
+joint_limits = np.array([[-1.431, 1.431], [-1.304, 1.478], [-.777, 2.068], [-1.335, 1.510]])
 
 chain = Chain.from_urdf_file("arm.urdf")
 
@@ -218,43 +221,33 @@ while True:
 
                 trajectory = []
 
-                while i < max(pos_iters, pitch_iters):
+                prev_angles = np.radians(joint_targets[:4])
+                iters = max(pos_iters, pitch_iters)
+                while i < iters:
                     # calculating current targets
                     pos_error = np.linalg.norm(target_pos - end_target_pos)
-                    target_pos += pos_norm * min(move_pos_step, pos_error)
+                    pos_offset = pos_norm * min(move_pos_step, pos_error)
+                    target_pos += pos_offset
+
                     pitch_error = abs(target_pitch - end_target_pitch)
-                    target_pitch += pitch_norm * min(move_pitch_step, pitch_error)
+                    pitch_offset = pitch_norm * min(move_pitch_step, pitch_error)
+                    target_pitch += pitch_offset
 
-                    # preparing inputs for ik solve
-                    angles_list_rad = [False] + [to_rad(joint_targets[i]) for i in range(len(joint_targets)-1)] + [False] # don't include grabber state
                     pitch_rad = to_rad(target_pitch)
-
-                    # calculating the direction that the pitch vector lies on
-                    horiz_dist = math.hypot(target_pos[0], target_pos[1]) # assumes turret's axis of rotation is the global z axis
-                    if horiz_dist > abs(ARM_PLANE_OFFSET):
-                        turret_rad = math.atan2(target_pos[1], target_pos[0]) - math.asin(ARM_PLANE_OFFSET / horiz_dist)
-                    else: # unsolvable case: the target position is too close to the turret
-                        turret_rad = to_rad(joint_targets[0])
-
-                    # desired direction vector of end effector (pitch is measured from the vertical axis)
-                    direction = [
-                        math.sin(pitch_rad) * math.cos(turret_rad),
-                        math.sin(pitch_rad) * math.sin(turret_rad),
-                        math.cos(pitch_rad)
-                    ]
-                    result = chain.inverse_kinematics(
-                        target_position=target_pos,
-                        initial_position=angles_list_rad,
-                        orientation_mode="Z", # which axis to align to the target orientation in the end effector frame
-                        target_orientation=direction)
-                    angles_list = [result[i] * 180/math.pi for i in range(1, len(result)-1)]
-                    angles_list.append(joint_targets[len(joint_targets)-1])
+                    angles_list = calc_ik(target_pos, pitch_rad, link_lengths, joint_limits, prev_angles)
+                    if angles_list is None:
+                        target_pos -= pos_offset
+                        target_pitch -= pitch_offset
+                        print("can only plan " + str(round(i / iters * 100, 2)) + "% of trajectory")
+                        break
+                        
+                    prev_angles = angles_list
                     trajectory.append(angles_list)
                     i += 1
 
                 print("done planning; starting motion")
                 for t in trajectory:
-                    joint_targets = t
+                    joint_targets = np.degrees(t).tolist() + joint_targets[4:]
                     serial_io.write_blocking_move_joints(joint_targets)
                     if serial_io.hardware_enabled():
                         error += "\n" + str(serial_io.get_response())
