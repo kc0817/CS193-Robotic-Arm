@@ -4,11 +4,29 @@ import numpy as np
 
 ARM_PLANE_OFFSET = .00495 - .01845
 SHOULDER_HEIGHT = .0480 + .0514
+link_lengths = np.array([.1828, .1218, .01975 + .09989])
+joint_limits = np.array([[-1.431, 1.431], [-1.304, 1.478], [-.777, 2.068], [-1.335, 1.510]])
 
 def contains(n: float, limit: np.ndarray) -> bool:
     return n >= limit[0] and n <= limit[1]
 
-def calc_ik(target_pos: np.ndarray, target_pitch: float, link_lengths: np.ndarray, joint_limits: np.ndarray, cur_joint_angles: np.ndarray) -> np.ndarray | None:
+def calc_fk(angles: np.ndarray) -> tuple[np.ndarray, float]:
+    """
+    Perform forwards kinematics
+
+    Args:
+        angles: joint angles in radians: turret, shoulder, elbow, wrist pitch (anything after index 3 is ignored)
+
+    Returns:
+        Tip position shape (3,) and tip pitch in radians measured from vertical
+    """
+    r = link_lengths[0] * math.sin(angles[1]) + link_lengths[1] * math.sin(angles[1] + angles[2]) + link_lengths[2] * math.sin(angles[1] + angles[2] + angles[3])
+    z = link_lengths[0] * math.cos(angles[1]) + link_lengths[1] * math.cos(angles[1] + angles[2]) + link_lengths[2] * math.cos(angles[1] + angles[2] + angles[3])
+    x_off = -math.sin(angles[0]) * ARM_PLANE_OFFSET
+    y_off = math.cos(angles[0]) * ARM_PLANE_OFFSET
+    return (np.array([r * math.cos(angles[0]) + x_off, r * math.sin(angles[0]) + y_off, z + SHOULDER_HEIGHT]), float(np.sum(angles[1:4])))
+
+def calc_ik(target_pos: np.ndarray, target_pitch: float, cur_joint_angles: np.ndarray) -> np.ndarray | None:
     """
     joint_limits should be of shape (4, 2); 4 for the 4 joints and 2 for the limits
     cur_joint_angles should be shape (4)

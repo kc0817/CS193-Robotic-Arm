@@ -1,3 +1,4 @@
+import math
 from collections.abc import Sequence
 
 import serial
@@ -71,12 +72,20 @@ class Command_IO:
         if self.enabled:
             self.port.write(("unlock " + joint_name + "\n").encode())
 
-    def write_move_joints(self, angles: Sequence[float | None]):
-        out_str = "move "
-        for angle in angles:
+    # the rest of the program works in radians, but the Arduino and the sim take degrees.
+    # index 5 is the grabber's 0-1 open/close amount, which isn't an angle, so it's sent as is
+    @staticmethod
+    def format_angles(angles: Sequence[float | None]) -> str:
+        out_str = ""
+        for i, angle in enumerate(angles):
             if angle is not None:
-                out_str += str(angle)
+                out_str += str(round(float(angle) if i == 5 else math.degrees(angle), 3))
             out_str += ","
+        return out_str
+
+    def write_move_joints(self, angles: Sequence[float | None]):
+        """angles are in radians (except the grabber); None leaves that joint where it is"""
+        out_str = "move " + self.format_angles(angles)
         if self.enabled:
             self.port.write((out_str + "\n").encode())
         if self.sim_queue is not None:
@@ -86,11 +95,8 @@ class Command_IO:
         return self.enabled
     
     def write_blocking_move_joints(self, angles: Sequence[float | None]):
-        out_str = "move_blocking "
-        for angle in angles:
-            if angle is not None:
-                out_str += str(angle)
-            out_str += ","
+        """angles are in radians (except the grabber); None leaves that joint where it is"""
+        out_str = "move_blocking " + self.format_angles(angles)
         if self.enabled:
             self.port.write((out_str + "\n").encode())
         if self.sim_queue is not None:

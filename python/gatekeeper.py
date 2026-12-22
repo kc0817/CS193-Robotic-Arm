@@ -5,11 +5,10 @@ import time
 import traceback
 
 import numpy as np
-from analytic_ik import calc_ik
+from analytic_ik import calc_fk, calc_ik
 from command_io import Command_IO
 from dotenv import load_dotenv
-from helpers import calc_fk, print_list, save_current_plot, to_rad
-from ikpy.chain import Chain
+from helpers import print_list, save_current_plot
 from input_functions import *
 from sim import run_sim, sim_queue
 
@@ -17,22 +16,21 @@ from sim import run_sim, sim_queue
 load_dotenv()
 set_dt = 1 / 60
 move_pos_step = .01
-move_pitch_step = 5
+move_pitch_step = math.radians(5)
 ARDUINO_VID = 0x2341
 
 # used parallel lists to store joint data for simplicity
-joint_names = ["t", "s", "e", "wp", "wr", "g"]
-joint_targets: list[float] = [0, 0, 0, 0, 0, 0]
-abs_targets: list[float] = [0, 0, 0, 0, 0, 0]
-home_pos: list[float] = [0, -45, 80, 55, 0, 0]
-
-link_lengths = np.array([.1828, .1218, .01975 + .09989])
-joint_limits = np.array([[-1.431, 1.431], [-1.304, 1.478], [-.777, 2.068], [-1.335, 1.510]])
-
-chain = Chain.from_urdf_file("arm.urdf")
+# every joint angle in this program is in radians; the grabber (index 5) is a 0-1 open/close amount, not an angle.
+# angles are only converted to degrees at the edges: typed commands, printed output, and command_io's move messages
+GRABBER = 5
+joint_names: list[str] = ["t", "s", "e", "wp", "wr", "g"]
+joint_targets: np.ndarray = np.zeros(6)
+abs_targets: np.ndarray = np.zeros(6)
+home_pos: np.ndarray = np.concatenate((np.radians([0, -45, 80, 55, 0]), np.array([0])))
+ee_home_pos, ee_home_pitch = calc_fk(home_pos)
 
 # calculating initial end effector pose
-target_pos, target_pitch = calc_fk(chain, home_pos)
+target_pos, target_pitch = calc_fk(home_pos)
 grabber_state = 0
 
 # FOR GRADERS THAT MIGHT TRY TO RUN THIS PROGRAM:
@@ -49,6 +47,10 @@ if should_run_sim:
     threading.Thread(target=run_sim, daemon=True).start()
 
 
+# joint targets in degrees (grabber unchanged), for printing
+def joints_in_degrees(joints: np.ndarray) -> list[float]:
+    return [round(math.degrees(a) if i != GRABBER else float(a), 3) for i, a in enumerate(joints)]
+
 def update_joints(new_joints):
     global target_pos, target_pitch
     joint_targets[:] = new_joints[:]
@@ -59,12 +61,10 @@ def update_joints(new_joints):
     abs_targets[3] += abs_targets[2]
 
     # updating end effector position
-    pos, pitch = calc_fk(chain, joint_targets)
-    target_pos = pos
-    target_pitch = pitch
+    target_pos, target_pitch = calc_fk(joint_targets)
 
 update_joints(home_pos)
-serial_io.write_move_joints(joint_targets)
+serial_io.write_move_joints(joint_targets.tolist())
 print_list(serial_io.get_response())
 
 while True:
@@ -85,7 +85,7 @@ while True:
             arg_str = " ".join(arg for arg in args)
             serial_io.write_raw(arg_str)
         elif cmd == "get_angles": 
-            error = str(joint_targets)
+            error = str(joints_in_degrees(joint_targets))
         elif cmd == "start":
             serial_io.write_start()
         elif cmd == "stop":
@@ -106,9 +106,6 @@ while True:
                     serial_io.write_change_port(from_port, to_port)
                 except ValueError:
                     error = ("Invalid change port args: " + str(args))
-        elif cmd == "home":
-            update_joints(home_pos)
-            serial_io.write_move_joints(joint_targets)
 
         # sets max speed safety interlock for one joint
         # ex: speed e 0.5 runs the elbow at half its max speed
@@ -179,12 +176,14 @@ while True:
                 try:
                     # updating target angle
                     index = joint_names.index(cmd)
-                    angle = float(args[0]) + (0 if absolute_angle else joint_targets[index])
+                    # typed angles are in degrees; the grabber value isn't an angle
+                    value = float(args[0]) if index == GRABBER else math.radians(float(args[0]))
+                    angle = value + (0 if absolute_angle else joint_targets[index])
                     angles_list = [(angle if i == index else None) for i in range(len(joint_names))]
                     joint_targets[index] = angle
                 
                     # updating end effector position
-                    pos, pitch = calc_fk(chain, joint_targets)
+                    pos, pitch = calc_fk(joint_targets)
                     target_pos = pos
                     target_pitch = pitch
 
@@ -194,22 +193,28 @@ while True:
                     error = ("Invalid move angle args: " + str(args))
                 
         elif cmd == "calc_cur_coord":
-            pos, pitch = calc_fk(chain, joint_targets)
-            error = "target: " + str(target_pos) + ", " + str(target_pitch) + " \nfk: (" + str(pos[0]) + ", " +  str(pos[1]) + ", " + str(pos[2]) + ", " + str(pitch)
+            pos, pitch = calc_fk(joint_targets)
+            error = "target: " + str(target_pos) + ", " + str(math.degrees(target_pitch)) + " \nfk: (" + str(pos[0]) + ", " +  str(pos[1]) + ", " + str(pos[2]) + ", " + str(math.degrees(pitch))
 
+
+        # elif cmd == "home":
+        #     update_joints(home_pos)
+        #     serial_io.write_move_joints(joint_targets.tolist())
         # moving end effector position with inverse kinematics
-        elif cmd == "move_coord":
+        elif cmd == "move_coord" or cmd == "home":
+            if cmd == "home":
+                args = (ee_home_pos - target_pos).tolist() + [(ee_home_pitch - target_pitch) * 180 / math.pi]
             if len(args) != 4:
                 error = "Invalid move coord args: " + str(args)
             else:
-                error = "overriding normal comms protocol: "
+                error = "overriding normal comms protocol"
 
                 # prepping data to be used in ik calculations
                 disp = np.array(args, dtype=np.float32)
                 total_pos_disp = disp[:3]
                 pos_dist = np.linalg.norm(total_pos_disp)
                 pos_norm = total_pos_disp / pos_dist if pos_dist > .0001 else np.zeros(3)
-                total_pitch_disp = disp[3]
+                total_pitch_disp = math.radians(disp[3]) # typed in degrees
                 pitch_norm = total_pitch_disp / abs(total_pitch_disp) if abs(total_pitch_disp) > .0001 else 0
                 end_target_pos = target_pos + total_pos_disp
                 end_target_pitch = target_pitch + total_pitch_disp
@@ -221,7 +226,7 @@ while True:
 
                 trajectory = []
 
-                prev_angles = np.radians(joint_targets[:4])
+                prev_angles = joint_targets[:4].copy()
                 iters = max(pos_iters, pitch_iters)
                 while i < iters:
                     # calculating current targets
@@ -233,8 +238,7 @@ while True:
                     pitch_offset = pitch_norm * min(move_pitch_step, pitch_error)
                     target_pitch += pitch_offset
 
-                    pitch_rad = to_rad(target_pitch)
-                    angles_list = calc_ik(target_pos, pitch_rad, link_lengths, joint_limits, prev_angles)
+                    angles_list = calc_ik(target_pos, target_pitch, prev_angles)
                     if angles_list is None:
                         target_pos -= pos_offset
                         target_pitch -= pitch_offset
@@ -247,12 +251,14 @@ while True:
 
                 print("done planning; starting motion")
                 for t in trajectory:
-                    joint_targets = np.degrees(t).tolist() + joint_targets[4:]
-                    serial_io.write_blocking_move_joints(joint_targets)
+                    joint_targets[:4] = t # wrist roll and grabber keep their values
+                    serial_io.write_blocking_move_joints(joint_targets.tolist())
                     if serial_io.hardware_enabled():
                         error += "\n" + str(serial_io.get_response())
                     else:
                         time.sleep(.05)
+                # resyncing abs_targets and the end effector target with where the arm ended up
+                update_joints(joint_targets.copy())
 
         else:
             error = "Unrecognized command: " + cmd
