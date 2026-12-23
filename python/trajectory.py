@@ -1,10 +1,92 @@
 import math
+from enum import Enum
 
 import numpy as np
 from analytic_ik import calc_ik
+from constants import joint_limits, joint_names
+from helpers import list_contains
 
 
-def linear_trajectory(cur_pos: np.ndarray, cur_pitch: float, target_pos: np.ndarray, target_pitch: float, move_pos_step: float, move_pitch_step: float, cur_angles: np.ndarray) -> list[np.ndarray] | None:
+class CommandType(Enum):
+    FULL_BODY = 0,
+    SINGLE_JOINT = 1,
+    NOT_SET = 2
+class Command:
+    def __init__(self):
+        self.commandType: CommandType = CommandType.NOT_SET
+
+        # data pertaining to full body movement
+        self.target_angles: np.ndarray = np.zeros(4)
+
+        # data pertaining to single actuator movement
+        self.joint_id: str = ""
+        self.target_angle: float = 0
+        self.is_global: bool = False
+
+    def set_full_body(self, target_angles: np.ndarray):
+        if self.commandType is not CommandType.NOT_SET:
+            raise RuntimeError("cannot assign command twice")
+        
+        self.commandType = CommandType.FULL_BODY
+        self.target_angles = target_angles
+        return self
+
+    def set_single_joint(self, joint_id: str, target_angle: float, is_global=False):
+        if self.commandType is not CommandType.NOT_SET:
+            raise RuntimeError("cannot assign command twice")
+        
+        self.commandType = CommandType.SINGLE_JOINT
+        self.joint_id = joint_id
+        self.target_angle = target_angle
+        self.is_global = is_global
+        return self
+
+    def execute(self, cur_angles: np.ndarray) -> np.ndarray | None:
+        if self.commandType is CommandType.NOT_SET:
+            raise RuntimeError("cannot execute unassigned command")
+        
+        if self.commandType is CommandType.SINGLE_JOINT:
+            joint_i = joint_names.index(self.joint_id)
+            if joint_i == -1:
+                raise RuntimeError("invalid single joint command joint id: " + str(self.joint_id))
+            
+            out_angles = cur_angles.copy()
+            if self.is_global and self.joint_id == "e":
+                out_angles[joint_names.index("e")] = self.target_angle - cur_angles[joint_names.index("s")]
+            elif self.is_global and self.joint_id == "wp":
+                out_angles[joint_names.index("wp")] = self.target_angle - cur_angles[joint_names.index("e")] - cur_angles[joint_names.index("s")]
+            else:
+                out_angles[joint_names.index(self.joint_id)] = self.target_angle
+
+            if list_contains(out_angles, joint_limits[:4]):
+                return out_angles
+        elif self.commandType is CommandType.FULL_BODY and list_contains(self.target_angles, joint_limits[:4]):
+                return self.target_angles
+
+        return None
+
+    def copy(self):
+        c = Command()
+        c.commandType = self.commandType
+        c.target_angles = self.target_angles
+        c.joint_id = self.joint_id
+        c.target_angle = self.target_angle
+        c.is_global = self.is_global
+        return c
+
+def decompose(trajectory: list[Command], start_angles: np.ndarray) -> list[np.ndarray] | None:
+    out = []
+    prev_angles = start_angles
+    for t in trajectory:
+        result = t.execute(prev_angles)
+        if result is None:
+            return None
+        prev_angles = result
+        out.append(result)
+    return out
+
+# creates trajectory by lerping end effector position
+def linear_pos_trajectory(cur_pos: np.ndarray, cur_pitch: float, target_pos: np.ndarray, target_pitch: float, move_pos_step: float, move_pitch_step: float, cur_angles: np.ndarray) -> list[np.ndarray] | None:
     i = 0
     cur_pos = cur_pos.copy()
     pos_disp = target_pos - cur_pos
@@ -36,7 +118,27 @@ def linear_trajectory(cur_pos: np.ndarray, cur_pitch: float, target_pos: np.ndar
         if angles_list is None:
             return None
             
-        trajectory.append(angles_list)
+        trajectory.append(Command().set_full_body(angles_list))
         i += 1
 
-    return trajectory
+    return decompose(trajectory, cur_angles)
+
+# creates trajectory by just lerping joint angles
+def linear_angle_trajectory(start: np.ndarray, end: np.ndarray, max_step: float) -> list[np.ndarray]:
+    n = max(1, math.ceil(np.max(np.abs(end - start)) / max_step))
+    return [start + (end - start) * i / n for i in range(1, n + 1)]
+
+def grab_trajectory(target_xy: np.ndarray, move_pos_step: float, move_pitch_step: float, cur_angles: np.ndarray, hover_z: float = .05) -> list[np.ndarray] | None:
+    hover_pos = np.array([target_xy[0], target_xy[1], hover_z])
+    hover_angles = calc_ik(hover_pos, math.pi, cur_angles)
+    if hover_angles is None:
+        print("hover pose unreachable")
+        return None
+
+    floor_pos = np.array([target_xy[0], target_xy[1], 0])
+    down = linear_pos_trajectory(hover_pos, math.pi, floor_pos, math.pi, move_pos_step, move_pitch_step, hover_angles)
+    if down is None:
+        print("cannot descend to target")
+        return None
+
+    return linear_angle_trajectory(cur_angles, hover_angles, move_pitch_step) + down

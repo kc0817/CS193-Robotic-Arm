@@ -1,14 +1,9 @@
 import math
 
 import numpy as np
+from constants import ARM_PLANE_OFFSET, SHOULDER_HEIGHT, joint_limits, link_lengths
+from helpers import contains, list_contains
 
-ARM_PLANE_OFFSET = .00495 - .01845
-SHOULDER_HEIGHT = .0480 + .0514
-link_lengths = np.array([.1828, .1218, .01975 + .09989])
-joint_limits = np.array([[-1.431, 1.431], [-1.304, 1.478], [-.777, 2.068], [-1.335, 1.510]])
-
-def contains(n: float, limit: np.ndarray) -> bool:
-    return n >= limit[0] and n <= limit[1]
 
 def calc_fk(angles: np.ndarray) -> tuple[np.ndarray, float]:
     """
@@ -77,7 +72,7 @@ def calc_ik(target_pos: np.ndarray, target_pitch: float, desired_joint_angles: n
     b1_theta3 = target_pitch - b1_theta1 - b1_theta2
 
     b1_angles = np.array([b1_theta1, b1_theta2, b1_theta3]) * sign
-    branch1_valid = contains(b1_angles[0], joint_limits[1]) and contains(b1_angles[1], joint_limits[2]) and contains(b1_angles[2], joint_limits[3])
+    branch1_valid = list_contains(b1_angles, joint_limits[1:])
 
     # branch 2: assuming C between 0 and -pi
     b2_theta2 = C - math.pi
@@ -85,7 +80,7 @@ def calc_ik(target_pos: np.ndarray, target_pitch: float, desired_joint_angles: n
     b2_theta3 = target_pitch - b2_theta1 - b2_theta2
     
     b2_angles = np.array([b2_theta1, b2_theta2, b2_theta3]) * sign
-    branch2_valid = contains(b2_angles[0], joint_limits[1]) and contains(b2_angles[1], joint_limits[2]) and contains(b2_angles[2], joint_limits[3])
+    branch2_valid = list_contains(b2_angles, joint_limits[1:])
 
     if not branch1_valid and not branch2_valid:
         return None

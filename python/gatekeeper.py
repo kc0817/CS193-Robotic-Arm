@@ -7,24 +7,12 @@ import traceback
 import numpy as np
 from analytic_ik import calc_fk
 from command_io import Command_IO
-from dotenv import load_dotenv
+from constants import *
 from helpers import print_list, save_current_plot
 from input_functions import *
 from sim import run_sim, sim_queue
-from trajectory import linear_trajectory
+from trajectory import *
 
-# used environment variables to easily see all tunable parameters for this program
-load_dotenv()
-set_dt = 1 / 60
-move_pos_step = .01
-move_pitch_step = math.radians(5)
-ARDUINO_VID = 0x2341
-
-# used parallel lists to store joint data for simplicity
-# every joint angle in this program is in radians; the grabber (index 5) is a 0-1 open/close amount, not an angle.
-# angles are only converted to degrees at the edges: typed commands, printed output, and command_io's move messages
-GRABBER = 5
-joint_names: list[str] = ["t", "s", "e", "wp", "wr", "g"]
 joint_targets: np.ndarray = np.zeros(6)
 abs_targets: np.ndarray = np.zeros(6)
 home_pos: np.ndarray = np.concatenate((np.radians([0, -45, 80, 55, 0]), np.array([0])))
@@ -63,6 +51,18 @@ def update_joints(new_joints):
 
     # updating end effector position
     cur_target_pos, cur_target_pitch = calc_fk(joint_targets)
+
+def execute_trajectory(trajectory: list[np.ndarray]) -> str:
+    print_str = ""
+    for t in trajectory:
+        joint_targets[:4] = t # wrist roll and grabber keep their values
+        serial_io.write_blocking_move_joints(joint_targets.tolist())
+        if serial_io.hardware_enabled():
+            print_str += "\n" + str(serial_io.get_response())
+        else:
+            time.sleep(.05)
+        update_joints(joint_targets)
+    return print_str
 
 update_joints(home_pos)
 serial_io.write_move_joints(joint_targets.tolist())
@@ -202,28 +202,30 @@ while True:
         # moving end effector position with inverse kinematics
         elif cmd == "move_coord" or cmd == "home":
             if cmd == "home":
-                args = (ee_home_pos - cur_target_pos).tolist() + [(ee_home_pitch - cur_target_pitch) * 180 / math.pi]
+                args = (ee_home_pos - cur_target_pos).tolist() + [math.degrees(ee_home_pitch - cur_target_pitch)]
             if len(args) != 4:
                 error = "Invalid move coord args: " + str(args)
             else:
-
-                end_target_pos = np.array([cur_target_pos[0] + float(args[0]), cur_target_pos[1] + float(args[1]), cur_target_pos[2] + float(args[2])])
-                end_target_pitch = cur_target_pitch + float(args[3]) * math.pi / 180
-                trajectory = linear_trajectory(cur_target_pos, cur_target_pitch, end_target_pos, end_target_pitch, move_pos_step, move_pitch_step, joint_targets[:4])
+                end_target_pos = cur_target_pos + np.array(args[:3], dtype=float)
+                end_target_pitch = cur_target_pitch + math.radians(float(args[3]))
+                trajectory = linear_pos_trajectory(cur_target_pos, cur_target_pitch, end_target_pos, end_target_pitch, move_pos_step, move_pitch_step, joint_targets[:4])
                 if trajectory is None:
                     error = "cannot generate trajectory"
 
                 else:
-                    error = "trajectory successful"
-                    for t in trajectory:
-                        joint_targets[:4] = t # wrist roll and grabber keep their values
-                        serial_io.write_blocking_move_joints(joint_targets.tolist())
-                        if serial_io.hardware_enabled():
-                            error += "\n" + str(serial_io.get_response())
-                        else:
-                            time.sleep(.05)
-                        update_joints(joint_targets)
+                    error = "Trajectory successful; "
+                    error += execute_trajectory(trajectory)
 
+        elif cmd == "grab":
+            if len(args) != 2:
+                error = "Invalid grab args: " + str(args)
+            else:
+                trajectory = grab_trajectory(np.array(args, dtype=float), move_pos_step, move_pitch_step, joint_targets[:4])
+                if trajectory is None:
+                    error = "Cannot generate grab trajectory"
+                else:
+                    error = "Trajectory successful; "
+                    error += execute_trajectory(trajectory)
         else:
             error = "Unrecognized command: " + cmd
     
@@ -239,3 +241,5 @@ while True:
     finally:
         if done is not None:
             done.set()
+
+

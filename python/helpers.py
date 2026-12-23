@@ -22,3 +22,12 @@ def to_rad(n: float) -> float:
     return n * math.pi / 180
 def to_deg(n: float) -> float:
     return n * 180 / math.pi
+
+
+def contains(n: float, limit: np.ndarray) -> bool:
+    return n >= limit[0] and n <= limit[1]
+def list_contains(l: np.ndarray, limits: np.ndarray) -> bool:
+    for i in range(len(l)):
+        if not contains(l[i], limits[i]):
+            return False
+    return True
