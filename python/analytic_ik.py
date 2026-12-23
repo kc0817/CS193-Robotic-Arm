@@ -26,10 +26,10 @@ def calc_fk(angles: np.ndarray) -> tuple[np.ndarray, float]:
     y_off = math.cos(angles[0]) * ARM_PLANE_OFFSET
     return (np.array([r * math.cos(angles[0]) + x_off, r * math.sin(angles[0]) + y_off, z + SHOULDER_HEIGHT]), float(np.sum(angles[1:4])))
 
-def calc_ik(target_pos: np.ndarray, target_pitch: float, cur_joint_angles: np.ndarray) -> np.ndarray | None:
+def calc_ik(target_pos: np.ndarray, target_pitch: float, desired_joint_angles: np.ndarray) -> np.ndarray | None:
     """
     joint_limits should be of shape (4, 2); 4 for the 4 joints and 2 for the limits
-    cur_joint_angles should be shape (4)
+    desired_joint_angles (4,): ik solver picks solution closest to this
     return the joint angles (shape (4)) in radians
     """
     turret_ang = 0
@@ -52,6 +52,7 @@ def calc_ik(target_pos: np.ndarray, target_pitch: float, cur_joint_angles: np.nd
     else: # unsolvable case: the target position is too close to the turret
         return None
 
+    target_pitch *= sign
     Dx = math.sqrt(horiz_dist ** 2 - ARM_PLANE_OFFSET ** 2) - link_lengths[2] * math.sin(target_pitch)
     Dy = target_pos[2] - SHOULDER_HEIGHT - link_lengths[2] * math.cos(target_pitch)
     c = math.hypot(Dx, Dy)
@@ -89,8 +90,8 @@ def calc_ik(target_pos: np.ndarray, target_pitch: float, cur_joint_angles: np.nd
     if not branch1_valid and not branch2_valid:
         return None
     elif branch1_valid and branch2_valid:
-        b1_error = np.sum(np.abs(cur_joint_angles[1:] - b1_angles))
-        b2_error = np.sum(np.abs(cur_joint_angles[1:] - b2_angles))
+        b1_error = np.sum(np.abs(desired_joint_angles[1:] - b1_angles))
+        b2_error = np.sum(np.abs(desired_joint_angles[1:] - b2_angles))
         return np.concatenate(([turret_ang], b1_angles if b1_error <= b2_error else b2_angles))
     elif branch1_valid:
         return np.concatenate(([turret_ang], b1_angles))

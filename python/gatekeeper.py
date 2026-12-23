@@ -5,12 +5,13 @@ import time
 import traceback
 
 import numpy as np
-from analytic_ik import calc_fk, calc_ik
+from analytic_ik import calc_fk
 from command_io import Command_IO
 from dotenv import load_dotenv
 from helpers import print_list, save_current_plot
 from input_functions import *
 from sim import run_sim, sim_queue
+from trajectory import linear_trajectory
 
 # used environment variables to easily see all tunable parameters for this program
 load_dotenv()
@@ -30,7 +31,7 @@ home_pos: np.ndarray = np.concatenate((np.radians([0, -45, 80, 55, 0]), np.array
 ee_home_pos, ee_home_pitch = calc_fk(home_pos)
 
 # calculating initial end effector pose
-target_pos, target_pitch = calc_fk(home_pos)
+cur_target_pos, cur_target_pitch = calc_fk(home_pos)
 grabber_state = 0
 
 # FOR GRADERS THAT MIGHT TRY TO RUN THIS PROGRAM:
@@ -52,7 +53,7 @@ def joints_in_degrees(joints: np.ndarray) -> list[float]:
     return [round(math.degrees(a) if i != GRABBER else float(a), 3) for i, a in enumerate(joints)]
 
 def update_joints(new_joints):
-    global target_pos, target_pitch
+    global cur_target_pos, cur_target_pitch
     joint_targets[:] = new_joints[:]
 
     # updating absolute joint angles
@@ -61,7 +62,7 @@ def update_joints(new_joints):
     abs_targets[3] += abs_targets[2]
 
     # updating end effector position
-    target_pos, target_pitch = calc_fk(joint_targets)
+    cur_target_pos, cur_target_pitch = calc_fk(joint_targets)
 
 update_joints(home_pos)
 serial_io.write_move_joints(joint_targets.tolist())
@@ -183,9 +184,7 @@ while True:
                     joint_targets[index] = angle
                 
                     # updating end effector position
-                    pos, pitch = calc_fk(joint_targets)
-                    target_pos = pos
-                    target_pitch = pitch
+                    cur_target_pos, cur_target_pitch = calc_fk(joint_targets)
 
                     serial_io.write_move_joints(angles_list)
 
@@ -194,7 +193,7 @@ while True:
                 
         elif cmd == "calc_cur_coord":
             pos, pitch = calc_fk(joint_targets)
-            error = "target: " + str(target_pos) + ", " + str(math.degrees(target_pitch)) + " \nfk: (" + str(pos[0]) + ", " +  str(pos[1]) + ", " + str(pos[2]) + ", " + str(math.degrees(pitch))
+            error = "target: " + str(cur_target_pos) + ", " + str(math.degrees(cur_target_pitch)) + " \nfk: (" + str(pos[0]) + ", " +  str(pos[1]) + ", " + str(pos[2]) + ", " + str(math.degrees(pitch))
 
 
         # elif cmd == "home":
@@ -203,62 +202,27 @@ while True:
         # moving end effector position with inverse kinematics
         elif cmd == "move_coord" or cmd == "home":
             if cmd == "home":
-                args = (ee_home_pos - target_pos).tolist() + [(ee_home_pitch - target_pitch) * 180 / math.pi]
+                args = (ee_home_pos - cur_target_pos).tolist() + [(ee_home_pitch - cur_target_pitch) * 180 / math.pi]
             if len(args) != 4:
                 error = "Invalid move coord args: " + str(args)
             else:
-                error = "overriding normal comms protocol"
 
-                # prepping data to be used in ik calculations
-                disp = np.array(args, dtype=np.float32)
-                total_pos_disp = disp[:3]
-                pos_dist = np.linalg.norm(total_pos_disp)
-                pos_norm = total_pos_disp / pos_dist if pos_dist > .0001 else np.zeros(3)
-                total_pitch_disp = math.radians(disp[3]) # typed in degrees
-                pitch_norm = total_pitch_disp / abs(total_pitch_disp) if abs(total_pitch_disp) > .0001 else 0
-                end_target_pos = target_pos + total_pos_disp
-                end_target_pitch = target_pitch + total_pitch_disp
+                end_target_pos = np.array([cur_target_pos[0] + float(args[0]), cur_target_pos[1] + float(args[1]), cur_target_pos[2] + float(args[2])])
+                end_target_pitch = cur_target_pitch + float(args[3]) * math.pi / 180
+                trajectory = linear_trajectory(cur_target_pos, cur_target_pitch, end_target_pos, end_target_pitch, move_pos_step, move_pitch_step, joint_targets[:4])
+                if trajectory is None:
+                    error = "cannot generate trajectory"
 
-                i = 0
-                pos_iters = math.ceil(float(np.max(np.abs(total_pos_disp))) / move_pos_step)
-                pitch_iters = math.ceil(abs(float(total_pitch_disp)) / move_pitch_step)
-                # lerping end effector target position to create smoother movement
-
-                trajectory = []
-
-                prev_angles = joint_targets[:4].copy()
-                iters = max(pos_iters, pitch_iters)
-                while i < iters:
-                    # calculating current targets
-                    pos_error = np.linalg.norm(target_pos - end_target_pos)
-                    pos_offset = pos_norm * min(move_pos_step, pos_error)
-                    target_pos += pos_offset
-
-                    pitch_error = abs(target_pitch - end_target_pitch)
-                    pitch_offset = pitch_norm * min(move_pitch_step, pitch_error)
-                    target_pitch += pitch_offset
-
-                    angles_list = calc_ik(target_pos, target_pitch, prev_angles)
-                    if angles_list is None:
-                        target_pos -= pos_offset
-                        target_pitch -= pitch_offset
-                        print("can only plan " + str(round(i / iters * 100, 2)) + "% of trajectory")
-                        break
-                        
-                    prev_angles = angles_list
-                    trajectory.append(angles_list)
-                    i += 1
-
-                print("done planning; starting motion")
-                for t in trajectory:
-                    joint_targets[:4] = t # wrist roll and grabber keep their values
-                    serial_io.write_blocking_move_joints(joint_targets.tolist())
-                    if serial_io.hardware_enabled():
-                        error += "\n" + str(serial_io.get_response())
-                    else:
-                        time.sleep(.05)
-                # resyncing abs_targets and the end effector target with where the arm ended up
-                update_joints(joint_targets.copy())
+                else:
+                    error = "trajectory successful"
+                    for t in trajectory:
+                        joint_targets[:4] = t # wrist roll and grabber keep their values
+                        serial_io.write_blocking_move_joints(joint_targets.tolist())
+                        if serial_io.hardware_enabled():
+                            error += "\n" + str(serial_io.get_response())
+                        else:
+                            time.sleep(.05)
+                        update_joints(joint_targets)
 
         else:
             error = "Unrecognized command: " + cmd
