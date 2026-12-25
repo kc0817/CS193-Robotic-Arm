@@ -91,4 +91,4 @@ def read_terminal_input():
 #                 moved = True
 
 #             if moved:
-#                 cmd_q.put(("move_coord", move_cmd))
+#                 cmd_q.put(("move_linear", move_cmd))

@@ -22,5 +22,4 @@ joint_limits = np.array([[-1.431, 1.431], [-1.304, 1.478], [-.777, 2.068], [-1.3
 wrist_roll_limits = np.array([-1.431, 1.431])
 
 # grab command distances, in meters
-STANDOFF_DIST = .08 # buffer distance from the actual target
-grab_lift_height = .05 # how far to raise the object after grabbing it
+STANDOFF_DIST = .06 # buffer distance from the actual target

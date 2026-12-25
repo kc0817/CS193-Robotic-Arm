@@ -5,7 +5,7 @@ import time
 import traceback
 
 import numpy as np
-from analytic_ik import calc_fk
+from analytic_ik import calc_fk, calc_ik
 from command_io import Command_IO
 from constants import *
 from helpers import contains, print_list, save_current_plot
@@ -83,14 +83,15 @@ def prep_grabber_grab(roll: float | None = None) -> str | None:
     time.sleep(.5) # the Arduino responds before these servos finish moving
     return None
 
-# full grab sequence: open, approach, move in, close, then lift if something was grabbed
+# full grab sequence: open, approach, move in, close, then back out the way the arm came in
+# if nothing was grabbed, the grabber reopens before backing out
 # target_pitch and roll are in radians. returns a message to print
 def pick_up(target_pos: np.ndarray, target_pitch: float, roll: float) -> str:
     # planning everything first so the arm never starts a grab it can't finish
-    plan = grab_trajectory(target_pos, target_pitch, move_pos_step, move_pitch_step, joint_targets[:4])
+    plan = approach_trajectory(target_pos, target_pitch, move_pos_step, move_pitch_step, joint_targets[:4])
     if plan is None:
         return "Cannot generate grab trajectory"
-    approach, move_in, lift = plan
+    approach, move_in = plan
 
     open_error = prep_grabber_grab(roll)
     if open_error is not None:
@@ -107,19 +108,46 @@ def pick_up(target_pos: np.ndarray, target_pitch: float, roll: float) -> str:
     if result not in ("no current sensor found", "Arm current disabled"):
         joint_targets[GRABBER] = 0 # otherwise the next move would reopen the grabber
 
-    if result == "grasped" or result == "simulated":
-        ok, lift_log = execute_trajectory(lift)
-        return ("Grab finished: " if ok else "Grab stopped while lifting: ") + result + log + lift_log
+    if result not in ("grasped", "simulated", "empty"):
+        return "Grab stopped at target: " + result + log
 
     if result == "empty":
         open_error = prep_grabber_grab()
         if open_error is not None:
             return "Grab missed, could not reopen grabber: " + open_error
-        # backing out the same way the arm came in
-        ok, back_log = execute_trajectory(move_in[::-1][1:] + [approach[-1]])
-        return ("Grab missed, backed out" if ok else "Grab missed, stopped while backing out") + log + back_log
 
-    return "Grab stopped at target: " + result + log
+    # backing out the same way the arm came in
+    ok, back_log = execute_trajectory(move_in[::-1][1:] + [approach[-1]])
+    return ("Grab finished: " if ok else "Grab stopped while backing out: ") + result + log + back_log
+
+# full drop off sequence: approach and move in the same way as a grab, open, then back out
+# the grabber keeps its current state until the target is reached
+# target_pitch and roll are in radians. returns a message to print
+def drop_off(target_pos: np.ndarray, target_pitch: float, roll: float) -> str:
+    plan = approach_trajectory(target_pos, target_pitch, move_pos_step, move_pitch_step, joint_targets[:4])
+    if plan is None:
+        return "Cannot generate drop trajectory"
+    approach, move_in = plan
+
+    serial_io.write_move_joints([None, None, None, None, roll, None])
+    response = serial_io.get_response()
+    if serial_io.hardware_enabled() and not response[0].startswith("angles"):
+        return "Drop stopped, could not set wrist roll: " + response[0]
+    joint_targets[WRIST_ROLL] = roll
+
+    ok, log = execute_trajectory(approach + move_in)
+    if not ok:
+        return "Drop stopped while moving to target" + log
+    if not serial_io.hardware_enabled():
+        time.sleep(.5) # letting the sim arm catch up before opening
+
+    open_error = prep_grabber_grab()
+    if open_error is not None:
+        return "Drop stopped at target, could not open grabber: " + open_error
+
+    # backing out the same way the arm came in
+    ok, back_log = execute_trajectory(move_in[::-1][1:] + [approach[-1]])
+    return ("Drop finished" if ok else "Drop stopped while backing out") + log + back_log
 
 update_joints(home_pos)
 serial_io.write_move_joints(joint_targets.tolist())
@@ -255,19 +283,26 @@ while True:
             error = "target: " + str(cur_target_pos) + ", " + str(math.degrees(cur_target_pitch)) + " \nfk: (" + str(pos[0]) + ", " +  str(pos[1]) + ", " + str(pos[2]) + ", " + str(math.degrees(pitch))
 
 
-        # elif cmd == "home":
-        #     update_joints(home_pos)
-        #     serial_io.write_move_joints(joint_targets.tolist())
-        # moving end effector position with inverse kinematics
-        elif cmd == "move_coord" or cmd == "home":
-            if cmd == "home":
-                args = (ee_home_pos - cur_target_pos).tolist() + [math.degrees(ee_home_pitch - cur_target_pitch)]
+        # moves the joints straight to their home angles, which works from any position
+        # wrist roll and grabber keep their values
+        elif cmd == "home":
+            ok, log = execute_trajectory(linear_angle_trajectory(joint_targets[:4], home_pos[:4], move_pitch_step))
+            error = ("Trajectory successful; " if ok else "Trajectory stopped; ") + log
+
+        # moving end effector to an absolute pose (meters and degrees) with inverse kinematics
+        # move_linear: the end effector follows a straight line
+        # move: the joints go straight to their final angles, so the end effector swings in an arc
+        elif cmd == "move_linear" or cmd == "move":
             if len(args) != 4:
-                error = "Invalid move coord args: " + str(args)
+                error = "Invalid " + cmd + " args: " + str(args)
             else:
-                end_target_pos = cur_target_pos + np.array(args[:3], dtype=float)
-                end_target_pitch = cur_target_pitch + math.radians(float(args[3]))
-                trajectory = linear_pos_trajectory(cur_target_pos, cur_target_pitch, end_target_pos, end_target_pitch, move_pos_step, move_pitch_step, joint_targets[:4])
+                end_target_pos = np.array(args[:3], dtype=float)
+                end_target_pitch = math.radians(float(args[3]))
+                if cmd == "move":
+                    end_angles = calc_ik(end_target_pos, end_target_pitch, joint_targets[:4])
+                    trajectory = linear_angle_trajectory(joint_targets[:4], end_angles, move_pitch_step) if end_angles is not None else None
+                else:
+                    trajectory = linear_pos_trajectory(cur_target_pos, cur_target_pitch, end_target_pos, end_target_pitch, move_pos_step, move_pitch_step, joint_targets[:4])
                 if trajectory is None:
                     error = "cannot generate trajectory"
 
@@ -276,22 +311,24 @@ while True:
                     error = ("Trajectory successful; " if ok else "Trajectory stopped; ") + log
 
         # grab <x> <y> <z> <pitch> <roll>: absolute target in meters and degrees
-        # pitch 180 grabs from the top, pitch 90 grabs from the side
-        elif cmd == "grab":
+        # drop takes the same arguments: it moves in the same way, then opens and backs out
+        # pitch 180 moves in from the top, pitch 90 moves in from the side
+        elif cmd == "grab" or cmd == "drop":
             if len(args) != 5:
-                error = "Invalid grab args: " + str(args)
+                error = "Invalid " + cmd + " args: " + str(args)
             else:
                 try:
-                    grab_args = [float(arg) for arg in args]
+                    pose = [float(arg) for arg in args]
                 except ValueError:
-                    grab_args = None
+                    pose = None
 
-                if grab_args is None:
-                    error = "Invalid grab args: " + str(args)
-                elif not contains(math.radians(grab_args[4]), wrist_roll_limits):
-                    error = "Grab roll out of range: " + str(args[4])
+                if pose is None:
+                    error = "Invalid " + cmd + " args: " + str(args)
+                elif not contains(math.radians(pose[4]), wrist_roll_limits):
+                    error = "Roll out of range: " + str(args[4])
                 else:
-                    error = pick_up(np.array(grab_args[:3]), math.radians(grab_args[3]), math.radians(grab_args[4]))
+                    sequence = pick_up if cmd == "grab" else drop_off
+                    error = sequence(np.array(pose[:3]), math.radians(pose[3]), math.radians(pose[4]))
         else:
             error = "Unrecognized command: " + cmd
     

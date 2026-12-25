@@ -3,7 +3,7 @@ from enum import Enum
 
 import numpy as np
 from analytic_ik import calc_ik
-from constants import STANDOFF_DIST, grab_lift_height, joint_limits, joint_names
+from constants import STANDOFF_DIST, joint_limits, joint_names
 from helpers import list_contains
 
 
@@ -128,19 +128,18 @@ def linear_angle_trajectory(start: np.ndarray, end: np.ndarray, max_step: float)
     n = max(1, math.ceil(np.max(np.abs(end - start)) / max_step))
     return [start + (end - start) * i / n for i in range(1, n + 1)]
 
-# plans a grab that approaches the target along the direction the grabber points
-# target_pitch is measured from vertical: pi points straight down (top grab), pi/2 is level (side grab)
-# returns (approach, move_in, lift), or None if any part is unreachable:
+# plans how to reach a target along the direction the grabber points. used by both grab and drop
+# target_pitch is measured from vertical: pi points straight down (from the top), pi/2 is level (from the side)
+# returns (approach, move_in), or None if either part is unreachable:
 #   approach: from the current angles to a standoff point backed away from the target
 #   move_in: straight line from the standoff point to the target
-#   lift: straight up from the target, keeping the same pitch
-def grab_trajectory(target_pos: np.ndarray, target_pitch: float, move_pos_step: float, move_pitch_step: float, cur_angles: np.ndarray, lift_height: float = grab_lift_height, standoff: float | None = None) -> tuple[list[np.ndarray], list[np.ndarray], list[np.ndarray]] | None:
+def approach_trajectory(target_pos: np.ndarray, target_pitch: float, move_pos_step: float, move_pitch_step: float, cur_angles: np.ndarray, standoff: float | None = None) -> tuple[list[np.ndarray], list[np.ndarray]] | None:
     if standoff is None:
         standoff = STANDOFF_DIST
 
     target_angles = calc_ik(target_pos, target_pitch, cur_angles)
     if target_angles is None:
-        print("grab target unreachable")
+        print("target unreachable")
         return None
 
     # the arm's plane is offset from the turret axis, so the pointing direction
@@ -155,14 +154,7 @@ def grab_trajectory(target_pos: np.ndarray, target_pitch: float, move_pos_step: 
 
     move_in = linear_pos_trajectory(standoff_pos, target_pitch, target_pos, target_pitch, move_pos_step, move_pitch_step, standoff_angles)
     if move_in is None:
-        print("cannot move in to grab target")
+        print("cannot move in to target")
         return None
 
-    lift_pos = target_pos + np.array([0, 0, lift_height])
-    lift = linear_pos_trajectory(target_pos, target_pitch, lift_pos, target_pitch, move_pos_step, move_pitch_step, target_angles)
-    if lift is None:
-        print("cannot lift from grab target")
-        return None
-
-    approach = linear_angle_trajectory(cur_angles, standoff_angles, move_pitch_step)
-    return approach, move_in, lift
+    return linear_angle_trajectory(cur_angles, standoff_angles, move_pitch_step), move_in

@@ -93,9 +93,11 @@ There are a lot of different commands to control this arm through the command li
 - `ch_port <from> <to>`: moves servo port
 - `speed <joint_name> <mult>`: sets one joint's speed as a multiplier of its max speed (ex: `speed e 0.5` runs the elbow at half speed; capped at 10)
 - `<joint_name> <angle> abs`: moves a joint, where joint_name is one of the following: `t`, `s`, `e`, `wr`, `wp`, `g`, (which corresponds to turret, shoulder, elbow, wrist roll, wrist pitch, grabber) and `angle` is the desired angle offset of the joint in degrees (if you want to specify an absolute angle, add `abs` as a third argument)
-- `move_coord <x> <y> <z> <pitch>`: calculates joint positions to move grabber pose by specified amounts (x, y, z, is in meters, pitch is in degrees)
-- `grab <x> <y> <z> <pitch> <roll>`: moves in on an absolute position (meters, from the turret axis) along the given pitch, closes the grabber, then lifts straight up if it grabbed something (otherwise it reopens and backs out). pitch and roll are in degrees; pitch 180 approaches from the top and 90 from the side (ex: `grab 0.22 0 0.02 180 0`)
-- `home`: moves all joints to zero position
+- `move_linear <x> <y> <z> <pitch>`: moves grabber to an absolute position in a straight line (x, y, z are in meters from the turret axis, pitch is in degrees: 180 points straight down and 90 is level)
+- `move <x> <y> <z> <pitch>`: same as `move_linear`, but moves the joints straight to their final angles, so the grabber swings in an arc. works when the straight line isn't reachable
+- `grab <x> <y> <z> <pitch> <roll>`: moves in on an absolute position (meters, from the turret axis) along the given pitch, closes the grabber, then backs out the way it came (reopening first if it didn't grab anything). pitch and roll are in degrees; pitch 180 approaches from the top and 90 from the side (ex: `grab 0.22 0 0.02 180 0`)
+- `drop <x> <y> <z> <pitch> <roll>`: moves in on a position the same way as `grab`, opens the grabber, then backs out the way it came. takes the same arguments as `grab`
+- `home`: moves the arm joints straight to their home angles (wrist roll and grabber keep their values)
 - `gc`: auto closes grabber to grip object without stalling servo by periodically checking for current spikes
 Gamepad map:
 - left joystick controls end effector x and y
