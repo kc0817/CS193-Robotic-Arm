@@ -8,9 +8,9 @@ import numpy as np
 from analytic_ik import calc_fk
 from command_io import Command_IO
 from constants import *
-from helpers import print_list, save_current_plot
+from helpers import contains, print_list, save_current_plot
 from input_functions import *
-from sim import run_sim, sim_queue
+from sim import run_sim, sim_queue, sim_response_queue
 from trajectory import *
 
 joint_targets: np.ndarray = np.zeros(6)
@@ -26,7 +26,7 @@ grabber_state = 0
 # set the enabled argument to False (so that the serial wrapper doesn't actually
 # try to find a nonexistent Arduino
 should_run_sim = True
-serial_io = Command_IO(ARDUINO_VID, enabled=False, sim_queue=(sim_queue if should_run_sim else None))
+serial_io = Command_IO(ARDUINO_VID, enabled=False, sim_queue=(sim_queue if should_run_sim else None), sim_response_queue=(sim_response_queue if should_run_sim else None))
 
 # creating daemon threads so they die when main thread ends
 terminal_thread = threading.Thread(target=read_terminal_input, daemon=True)
@@ -52,17 +52,74 @@ def update_joints(new_joints):
     # updating end effector position
     cur_target_pos, cur_target_pitch = calc_fk(joint_targets)
 
-def execute_trajectory(trajectory: list[np.ndarray]) -> str:
+# returns whether every move was accepted, and the responses to print
+# stops at the first move the Arduino rejects (ex: a joint is locked)
+def execute_trajectory(trajectory: list[np.ndarray]) -> tuple[bool, str]:
     print_str = ""
     for t in trajectory:
-        joint_targets[:4] = t # wrist roll and grabber keep their values
-        serial_io.write_blocking_move_joints(joint_targets.tolist())
+        new_targets = joint_targets.copy()
+        new_targets[:4] = t # wrist roll and grabber keep their values
+        serial_io.write_blocking_move_joints(new_targets.tolist())
         if serial_io.hardware_enabled():
-            print_str += "\n" + str(serial_io.get_response())
+            response = serial_io.get_response()
+            print_str += "\n" + str(response)
+            if response[0] != "movement done":
+                return False, print_str
         else:
             time.sleep(.05)
-        update_joints(joint_targets)
-    return print_str
+        update_joints(new_targets)
+    return True, print_str
+
+# opens the grabber, and also sets the wrist roll (in radians) if given
+# returns an error message, or None if successful
+def prep_grabber_grab(roll: float | None = None) -> str | None:
+    serial_io.write_move_joints([None, None, None, None, roll, 1])
+    response = serial_io.get_response()
+    if serial_io.hardware_enabled() and not response[0].startswith("angles"):
+        return response[0]
+    if roll is not None:
+        joint_targets[WRIST_ROLL] = roll
+    joint_targets[GRABBER] = 1
+    time.sleep(.5) # the Arduino responds before these servos finish moving
+    return None
+
+# full grab sequence: open, approach, move in, close, then lift if something was grabbed
+# target_pitch and roll are in radians. returns a message to print
+def pick_up(target_pos: np.ndarray, target_pitch: float, roll: float) -> str:
+    # planning everything first so the arm never starts a grab it can't finish
+    plan = grab_trajectory(target_pos, target_pitch, move_pos_step, move_pitch_step, joint_targets[:4])
+    if plan is None:
+        return "Cannot generate grab trajectory"
+    approach, move_in, lift = plan
+
+    open_error = prep_grabber_grab(roll)
+    if open_error is not None:
+        return "Grab stopped, could not open grabber: " + open_error
+
+    ok, log = execute_trajectory(approach + move_in)
+    if not ok:
+        return "Grab stopped while moving to target" + log
+    if not serial_io.hardware_enabled():
+        time.sleep(.5) # letting the sim arm catch up before closing
+
+    result = serial_io.close_grabber_blocking()
+    # these responses mean the grabber never started closing
+    if result not in ("no current sensor found", "Arm current disabled"):
+        joint_targets[GRABBER] = 0 # otherwise the next move would reopen the grabber
+
+    if result == "grasped" or result == "simulated":
+        ok, lift_log = execute_trajectory(lift)
+        return ("Grab finished: " if ok else "Grab stopped while lifting: ") + result + log + lift_log
+
+    if result == "empty":
+        open_error = prep_grabber_grab()
+        if open_error is not None:
+            return "Grab missed, could not reopen grabber: " + open_error
+        # backing out the same way the arm came in
+        ok, back_log = execute_trajectory(move_in[::-1][1:] + [approach[-1]])
+        return ("Grab missed, backed out" if ok else "Grab missed, stopped while backing out") + log + back_log
+
+    return "Grab stopped at target: " + result + log
 
 update_joints(home_pos)
 serial_io.write_move_joints(joint_targets.tolist())
@@ -125,10 +182,12 @@ while True:
         elif cmd == "gc":
             send_live_current = len(args) == 1 and args[0] == "send_current"
             serial_io.write_grabber_current_close(send_live_current)
+            error = serial_io.get_response()[0]
+            if error == "closing grabber" or not serial_io.hardware_enabled():
+                joint_targets[GRABBER] = 0 # otherwise the next move would reopen the grabber
 
             # need to continuously receive current data if user requests a graph
             if send_live_current:
-                error = serial_io.get_response()[0]
                 if error == "closing grabber":
                     currents = []
                     times = []
@@ -213,19 +272,26 @@ while True:
                     error = "cannot generate trajectory"
 
                 else:
-                    error = "Trajectory successful; "
-                    error += execute_trajectory(trajectory)
+                    ok, log = execute_trajectory(trajectory)
+                    error = ("Trajectory successful; " if ok else "Trajectory stopped; ") + log
 
+        # grab <x> <y> <z> <pitch> <roll>: absolute target in meters and degrees
+        # pitch 180 grabs from the top, pitch 90 grabs from the side
         elif cmd == "grab":
-            if len(args) != 2:
+            if len(args) != 5:
                 error = "Invalid grab args: " + str(args)
             else:
-                trajectory = grab_trajectory(np.array(args, dtype=float), move_pos_step, move_pitch_step, joint_targets[:4])
-                if trajectory is None:
-                    error = "Cannot generate grab trajectory"
+                try:
+                    grab_args = [float(arg) for arg in args]
+                except ValueError:
+                    grab_args = None
+
+                if grab_args is None:
+                    error = "Invalid grab args: " + str(args)
+                elif not contains(math.radians(grab_args[4]), wrist_roll_limits):
+                    error = "Grab roll out of range: " + str(args[4])
                 else:
-                    error = "Trajectory successful; "
-                    error += execute_trajectory(trajectory)
+                    error = pick_up(np.array(grab_args[:3]), math.radians(grab_args[3]), math.radians(grab_args[4]))
         else:
             error = "Unrecognized command: " + cmd
     

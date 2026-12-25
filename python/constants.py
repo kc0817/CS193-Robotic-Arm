@@ -11,6 +11,7 @@ ARDUINO_VID = 0x2341
 # every joint angle in this program is in radians; the grabber (index 5) is a 0-1 open/close amount, not an angle.
 # angles are only converted to degrees at the edges: typed commands, printed output, and command_io's move messages
 GRABBER = 5
+WRIST_ROLL = 4
 joint_names: list[str] = ["t", "s", "e", "wp", "wr", "g"]
 
 
@@ -18,3 +19,8 @@ ARM_PLANE_OFFSET = .00495 - .01845
 SHOULDER_HEIGHT = .0480 + .0514
 link_lengths = np.array([.1828, .1218, .01975 + .09989])
 joint_limits = np.array([[-1.431, 1.431], [-1.304, 1.478], [-.777, 2.068], [-1.335, 1.510]])
+wrist_roll_limits = np.array([-1.431, 1.431])
+
+# grab command distances, in meters
+STANDOFF_DIST = .08 # buffer distance from the actual target
+grab_lift_height = .05 # how far to raise the object after grabbing it

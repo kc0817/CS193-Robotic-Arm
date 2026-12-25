@@ -94,6 +94,7 @@ There are a lot of different commands to control this arm through the command li
 - `speed <joint_name> <mult>`: sets one joint's speed as a multiplier of its max speed (ex: `speed e 0.5` runs the elbow at half speed; capped at 10)
 - `<joint_name> <angle> abs`: moves a joint, where joint_name is one of the following: `t`, `s`, `e`, `wr`, `wp`, `g`, (which corresponds to turret, shoulder, elbow, wrist roll, wrist pitch, grabber) and `angle` is the desired angle offset of the joint in degrees (if you want to specify an absolute angle, add `abs` as a third argument)
 - `move_coord <x> <y> <z> <pitch>`: calculates joint positions to move grabber pose by specified amounts (x, y, z, is in meters, pitch is in degrees)
+- `grab <x> <y> <z> <pitch> <roll>`: moves in on an absolute position (meters, from the turret axis) along the given pitch, closes the grabber, then lifts straight up if it grabbed something (otherwise it reopens and backs out). pitch and roll are in degrees; pitch 180 approaches from the top and 90 from the side (ex: `grab 0.22 0 0.02 180 0`)
 - `home`: moves all joints to zero position
 - `gc`: auto closes grabber to grip object without stalling servo by periodically checking for current spikes
 Gamepad map:

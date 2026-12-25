@@ -13,6 +13,11 @@ urdf_path = "arm.urdf"
 fps = 60
 desired_dt = 1/fps
 sim_queue = queue.Queue()
+sim_response_queue = queue.Queue() # answers to "check_grip" messages: "grasped", "empty", or "simulated"
+
+GRAB_OBJECT = "object" # name of the geom in scene.xml that can be grabbed
+# bodies on each side of the grabber that can touch the object
+CLAW_SIDES = [("g_claw1", "g_coupler1"), ("g_claw2", "g_coupler2")]
 
 # mujoco joints that correspond, in order, to the revolute joints of arm.urdf
 # (turret, shoulder, elbow, wrist pitch, wrist roll)
@@ -40,6 +45,20 @@ def draw_tip_marker(scn, pos):
         rgba=TIP_MARKER_RGBA)
     scn.ngeom = 1
 
+# the object counts as grasped if both sides of the grabber are touching it
+def check_grip(model, data) -> str:
+    object_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, GRAB_OBJECT)
+    if object_id == -1:
+        return "simulated" # nothing in the scene to grab
+
+    touching = set()
+    for contact in data.contact:
+        if object_id not in (contact.geom1, contact.geom2):
+            continue
+        other_id = contact.geom1 if contact.geom2 == object_id else contact.geom2
+        touching.add(model.body(model.geom_bodyid[other_id]).name)
+    return "grasped" if all(any(name in touching for name in side) for side in CLAW_SIDES) else "empty"
+
 def run_sim():
     model = mujoco.MjModel.from_xml_path(scene_path)
     data = mujoco.MjData(model)
@@ -59,14 +78,18 @@ def run_sim():
         prev_time = cur_time
 
         if not sim_queue.empty():
-            angles = normalize(sim_queue.get().split(" ")[1].split(","))
-            for i in range(len(angles)):
-                if angles[i] == "":
-                    continue
-                if i == 5:
-                    data.ctrl[5] = (1 - float(angles[i])) * 1.222
-                else:
-                    data.ctrl[i] = float(angles[i]) * math.pi / 180
+            message = sim_queue.get()
+            if message == "check_grip":
+                sim_response_queue.put(check_grip(model, data))
+            else:
+                angles = normalize(message.split(" ")[1].split(","))
+                for i in range(len(angles)):
+                    if angles[i] == "":
+                        continue
+                    if i == 5:
+                        data.ctrl[5] = (1 - float(angles[i])) * 1.222
+                    else:
+                        data.ctrl[i] = float(angles[i]) * math.pi / 180
              
         with v.lock():
             for i in range(steps_per_frame):

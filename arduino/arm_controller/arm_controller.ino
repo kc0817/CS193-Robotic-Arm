@@ -288,6 +288,13 @@ bool sendLiveCurrent = false;
 const float grabberClosingSpeed = .5;
 float grabberCurrent = 0;
 
+// "gc blocking" holds its response until the grabber has grasped something, closed fully, or timed out
+bool grabberCloseBlocking = false;
+const float graspConfirmTime = .25; // seconds the current must stay high, so brief spikes don't count
+const float grabberCloseTimeout = 4;
+float grabberCloseTime = 0;
+float grabberContactTime = 0;
+
 // whether to hold response until joint movements are done or not
 bool moveBlocking = false;
 
@@ -448,7 +455,18 @@ void handleCommand(String data)
       }
       grabberClosing = true;
       grabber.stepToward(0, 0); // sets the end target without moving yet
-      writeBack({String("closing grabber")});
+
+      grabberCloseBlocking = data.substring(3) == "blocking";
+      if (grabberCloseBlocking)
+      {
+        sendLiveCurrent = false; // live readings would get mixed up with the result
+        grabberCloseTime = 0;
+        grabberContactTime = 0;
+      }
+      else
+      {
+        writeBack({String("closing grabber")});
+      }
     }
   }
   else if (data.substring(0, 4) == "lock")
@@ -534,6 +552,7 @@ void handleMove(String data)
         continue;
       grabberClosing = false;
       sendLiveCurrent = false;
+      grabberCloseBlocking = false;
     }
     joints[i]->setTarget(angles[i]);
   }
@@ -554,8 +573,36 @@ void handleMove(String data)
   }
 }
 
+// sends the result of "gc blocking" once it is known
+// the grabber keeps gripping after "grasped" and "timeout" since grabberClosing stays true
+void checkGrabberClose()
+{
+  grabberCloseTime += dt;
+  if (grabberCurrent >= graspCurrentThreshold_mA)
+    grabberContactTime += dt;
+  else
+    grabberContactTime = 0;
+
+  String result = "";
+  if (!grabber.isMoving())
+    result = "empty";
+  else if (grabberContactTime >= graspConfirmTime)
+    result = "grasped";
+  else if (grabberCloseTime >= grabberCloseTimeout)
+    result = "timeout";
+
+  if (result.length() > 0)
+  {
+    grabberCloseBlocking = false;
+    writeBack({result});
+  }
+}
+
 void updateJoints()
 {
+  if (grabberCloseBlocking)
+    checkGrabberClose();
+
   // I want custom logic for the grabber when it is closing with current sensing checks
   if (grabberClosing)
   {

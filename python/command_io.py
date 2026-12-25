@@ -1,4 +1,6 @@
 import math
+import queue
+import time
 from collections.abc import Sequence
 
 import serial
@@ -15,10 +17,11 @@ The second is the serial connection between the gatekeeper and the Arduino scrip
 This wrapper handles the second pipe
 """
 class Command_IO:
-    def __init__(self, VID: int, enabled=True, sim_queue = None):
+    def __init__(self, VID: int, enabled=True, sim_queue = None, sim_response_queue = None):
         self.port = None
         self.enabled = enabled
         self.sim_queue = sim_queue
+        self.sim_response_queue = sim_response_queue
 
         if self.enabled:
             # searching through all serial ports on this computer to find matching VID
@@ -64,6 +67,37 @@ class Command_IO:
     def write_grabber_current_close(self, send_current: bool):
         if self.enabled:
             self.port.write(("gc" + (" send_current" if send_current else "") + "\n").encode())
+        self.close_sim_grabber()
+
+    def close_sim_grabber(self):
+        if self.sim_queue is not None:
+            self.sim_queue.put("move " + self.format_angles([None, None, None, None, None, 0]))
+
+    def close_grabber_blocking(self) -> str:
+        """
+        closes the grabber with current sensing and waits for the result:
+        "grasped", "empty" (closed on nothing), "timeout", or an error message from the Arduino.
+        if hardware is disabled, the sim checks the grip instead,
+        and "simulated" means there was no sim or grabbable object to check
+        """
+        self.close_sim_grabber()
+        if self.enabled:
+            self.port.write(b"gc blocking\n")
+            return self.get_response()[0]
+        time.sleep(1) # giving the sim grabber time to close
+        return self.check_sim_grip()
+
+    def check_sim_grip(self) -> str:
+        if self.sim_queue is None or self.sim_response_queue is None:
+            return "simulated"
+        # throwing away any late answer to an earlier check
+        while not self.sim_response_queue.empty():
+            self.sim_response_queue.get()
+        self.sim_queue.put("check_grip")
+        try:
+            return self.sim_response_queue.get(timeout=2)
+        except queue.Empty: # ex: the sim window was closed
+            return "simulated"
     
     def write_lock_joint(self, joint_name: str):
         if self.enabled:
