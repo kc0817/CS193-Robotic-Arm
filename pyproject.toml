@@ -10,7 +10,9 @@ requires-python = ">=3.11"
 dependencies = [
     "ikpy>=4.5.0",
     "matplotlib>=3.11.2",
+    "mujoco>=4.1.0",
     "numpy>=2.4.6",
+    "onshape-to-robot>=1.11.0",
     "pygame>=2.6.1",
     "pyserial>=3.5",
     "python-dotenv>=1.2.4",
