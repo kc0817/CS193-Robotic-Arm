@@ -6,12 +6,12 @@
     <link name="wrist_pitch_link"/>
     <link name="wrist_roll_link"/>
     <link name="grabber_tip"/>
-d
+
     <joint name="turret_joint" type="revolute">
         <parent link="base_link"/>
         <child link="turret_link"/>
         <axis xyz=" 0 0 1"/>
-        <limit lower="-1.4312" upper="1.4312" effort="1.27" velocity="6.16"/>
+        <limit lower="-1.431" upper="1.431" effort="1.27" velocity="6.16"/>
         <origin xyz="0 0 .0480"/>
     </joint>
 
@@ -19,7 +19,7 @@ d
         <parent link="turret_link"/>
         <child link="shoulder_link"/>
         <axis xyz="0 1 0"/>
-        <limit lower="-1.4661" upper="1.3963" effort="1.27" velocity="6.16"/>
+        <limit lower="-1.304" upper="1.478" effort="1.27" velocity="6.16"/>
         <origin xyz="0 0 .0514"/>
     </joint>
 
@@ -27,30 +27,30 @@ d
         <parent link="shoulder_link"/>
         <child link="elbow_link"/>
         <axis xyz="0 1 0"/>
-        <limit lower="-1.4312" upper="1.4312" effort="1.27" velocity="6.16"/>
-        <origin xyz="0 -.00495 .1828"/>
+        <limit lower="-0.777" upper="2.068" effort="1.27" velocity="6.16"/>
+        <origin xyz="0 .00495 .1828"/>
     </joint>
 
     <joint name="wrist_pitch_joint" type="revolute">
         <parent link="elbow_link"/>
         <child link="wrist_pitch_link"/>
         <axis xyz="0 1 0"/>
-        <limit lower="-1.3265" upper="1.5359" effort="1.27" velocity="6.16"/>
-        <origin xyz="0 .0185 .1218"/>
+        <limit lower="-1.335" upper="1.510" effort="1.27" velocity="6.16"/>
+        <origin xyz="0 -.01845 .1218"/>
     </joint>
 
     <joint name="wrist_roll_joint" type="revolute">
         <parent link="wrist_pitch_link"/>
         <child link="wrist_roll_link"/>
         <axis xyz="0 0 1"/>
-        <limit lower="-1.4312" upper="1.4312" effort="1.27" velocity="6.16"/>
-        <origin xyz="0 0 .0198"/>
+        <limit lower="-1.431" upper="1.431" effort="1.27" velocity="6.16"/>
+        <origin xyz="0 0 .01975"/> <!--this is measured from the center of the servo horn to the bottom of gripper frame-->
     </joint>
 
     <joint name="grabber_tip_joint" type="fixed">
         <parent link="wrist_roll_link"/>
         <child link="grabber_tip"/>
-        <origin xyz="0 0 .1002"/>
+        <origin xyz="0 0 .09989"/> <!--measured from bottom of gripper frame to tip of claw while gripper is fully closed-->
     </joint>
 
 </robot>
