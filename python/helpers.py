@@ -2,8 +2,10 @@ import math
 
 import matplotlib.pyplot as plt
 import numpy as np
-from ikpy.chain import Chain
 
+
+def normalize(actuators: list[float]) -> list[float]:
+    return actuators[:6] # turret, shoulder, elbow, wrist pitch, wrist roll, grabber
 
 def save_current_plot(currents: list[float], times: list[float]):
     plt.plot(times, currents)
@@ -21,14 +23,11 @@ def to_rad(n: float) -> float:
 def to_deg(n: float) -> float:
     return n * 180 / math.pi
 
-# calculating current end effector position in global coordinate frame 
-# when given list of joint angles
-def calc_fk(chain: Chain, joint_targets: list[float]) -> tuple[np.ndarray, float]:
-    angles_list_rad: list[float | None] = [to_rad(joint_targets[i]) for i in range(len(joint_targets)-1)]
-    angles_list_rad.insert(0, None)
-    angles_list_rad.append(None)
-    T = chain.forward_kinematics(angles_list_rad)
-    pos = T[:3, 3]
-    tip_dir = T[:3, 2]
-    pitch = math.atan2(tip_dir[2], math.sqrt(tip_dir[0]**2 + tip_dir[1]**2))
-    return pos, to_deg(pitch)
+
+def contains(n: float, limit: np.ndarray) -> bool:
+    return n >= limit[0] and n <= limit[1]
+def list_contains(l: np.ndarray, limits: np.ndarray) -> bool:
+    for i in range(len(l)):
+        if not contains(l[i], limits[i]):
+            return False
+    return True
