@@ -23,3 +23,10 @@ wrist_roll_limits = np.array([-1.431, 1.431])
 
 # grab command distances, in meters
 STANDOFF_DIST = .06 # buffer distance from the actual target
+
+# whisper model sizes
+TINY = "tiny.en"
+BASE = "base.en"
+SMALL = "small.en"
+MODEL_NAME = TINY
+WHISPER_SAMPLE_RATE = 16000 # the mic sample rate (this is what whisper was trained on)
