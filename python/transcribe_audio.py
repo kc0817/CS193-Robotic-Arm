@@ -7,7 +7,10 @@ import argparse
 from pathlib import Path
 
 AUDIO_DIR = Path(__file__).resolve().parent.parent / "audio"
-MODEL_NAME = "base.en"
+TINY = "tiny.en"
+BASE = "base.en"
+SMALL = "small.en"
+MODEL_NAME = TINY
 
 
 def transcribe(path):
@@ -15,7 +18,7 @@ def transcribe(path):
     import whisper  # slow to import, so only load it once the file is known to exist
 
     model = whisper.load_model(MODEL_NAME)
-    # fp16 (half precision) only works on a GPU
+    # use fp16 (aka 2 bytes) if using a GPU (bc GPU's run much faster w this)
     result = model.transcribe(str(path), fp16=model.device.type == "cuda")
     return result["text"].strip()
 
