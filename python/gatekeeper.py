@@ -7,6 +7,7 @@ import traceback
 import numpy as np
 from analytic_ik import calc_fk, calc_ik
 from command_io import Command_IO
+from commands import parse_args
 from constants import *
 from helpers import contains, print_list, save_current_plot
 from input_functions import *
@@ -162,6 +163,16 @@ while True:
     args = data[1]
     done = data[2] if len(data) > 2 else None
 
+    # commands.py defines every command's format, so past this point args has the right
+    # length and types. the branches below only check things that depend on the arm
+    try:
+        args = parse_args(cmd, args)
+    except ValueError as e:
+        print(e)
+        if done is not None:
+            done.set()
+        continue
+
     error = None
 
     try:
@@ -183,32 +194,18 @@ while True:
             # the daemon input threads are still blocked inside input() / pygame
             os._exit(0)
         elif cmd == "ch_port":
-            if len(args) != 2:
-                error = ("Invalid change port args: " + str(args))
-            else:
-                try:
-                    from_port = int(args[0])
-                    to_port = int(args[1])
-                    serial_io.write_change_port(from_port, to_port)
-                except ValueError:
-                    error = ("Invalid change port args: " + str(args))
+            serial_io.write_change_port(args[0], args[1])
 
         # sets max speed safety interlock for one joint
         # ex: speed e 0.5 runs the elbow at half its max speed
         elif cmd == "speed":
-            if len(args) != 2 or args[0] not in joint_names:
-                error = ("Invalid speed args: " + str(args))
-            else:
-                try:
-                    serial_io.write_speed(args[0], float(args[1]))
-                except ValueError:
-                    error = ("Invalid speed args: " + str(args))
+            serial_io.write_speed(args[0], args[1])
         elif cmd == "check_current":
             serial_io.write_check_grabber_current()
 
         # gc is the command to close the grabber in the current sensing mode
         elif cmd == "gc":
-            send_live_current = len(args) == 1 and args[0] == "send_current"
+            send_live_current = len(args) == 1
             serial_io.write_grabber_current_close(send_live_current)
             error = serial_io.get_response()[0]
             if error == "closing grabber" or not serial_io.hardware_enabled():
@@ -229,25 +226,13 @@ while True:
                     save_current_plot(currents, times)
     
         elif cmd == "lock":
-            if len(args) != 1:
-                error = "Invalid lock joint args: " + str(args)
-            else:
-                if args[0] not in joint_names:
-                    error = "Invalid lock joint args: " + str(args)
-                else:
-                    serial_io.write_lock_joint(args[0])
+            serial_io.write_lock_joint(args[0])
         elif cmd == "unlock":
-            if len(args) != 1:
-                error = "Invalid unlock joint args: " + str(args)
-            else:
-                if args[0] not in joint_names:
-                    error = "Invalid unlock joint args: " + str(args)
-                else:
-                    serial_io.write_unlock_joint(args[0])
-                    error = str(serial_io.get_response())
-                    # resetting unlocked joint to last stored position before locking
-                    serial_io.write_move_joints([(angle if joint_names[i] == args[0] else None) for i, angle in enumerate(joint_targets)])
-                    _ = serial_io.get_response()
+            serial_io.write_unlock_joint(args[0])
+            error = str(serial_io.get_response())
+            # resetting unlocked joint to last stored position before locking
+            serial_io.write_move_joints([(angle if joint_names[i] == args[0] else None) for i, angle in enumerate(joint_targets)])
+            _ = serial_io.get_response()
 
         elif cmd == "get_locks":
             serial_io.write_get_locks()
@@ -255,29 +240,20 @@ while True:
         # the main joint movement command
         # ex: e 10 moves elbow joint +10 degrees
         elif cmd in joint_names:
-            if len(args) != 1 and len(args) != 2:
-                error = ("Invalid move angle args: " + str(args))
-            else:
-                absolute_angle = False
-                if len(args) == 2:
-                    absolute_angle = args[1] == "abs"
-                try:
-                    # updating target angle
-                    index = joint_names.index(cmd)
-                    # typed angles are in degrees; the grabber value isn't an angle
-                    value = float(args[0]) if index == GRABBER else math.radians(float(args[0]))
-                    angle = value + (0 if absolute_angle else joint_targets[index])
-                    angles_list = [(angle if i == index else None) for i in range(len(joint_names))]
-                    joint_targets[index] = angle
-                
-                    # updating end effector position
-                    cur_target_pos, cur_target_pitch = calc_fk(joint_targets)
+            absolute_angle = len(args) == 2
+            # updating target angle
+            index = joint_names.index(cmd)
+            # typed angles are in degrees; the grabber value isn't an angle
+            value = args[0] if index == GRABBER else math.radians(args[0])
+            angle = value + (0 if absolute_angle else joint_targets[index])
+            angles_list = [(angle if i == index else None) for i in range(len(joint_names))]
+            joint_targets[index] = angle
 
-                    serial_io.write_move_joints(angles_list)
+            # updating end effector position
+            cur_target_pos, cur_target_pitch = calc_fk(joint_targets)
 
-                except ValueError:
-                    error = ("Invalid move angle args: " + str(args))
-                
+            serial_io.write_move_joints(angles_list)
+
         elif cmd == "calc_cur_coord":
             pos, pitch = calc_fk(joint_targets)
             error = "target: " + str(cur_target_pos) + ", " + str(math.degrees(cur_target_pitch)) + " \nfk: (" + str(pos[0]) + ", " +  str(pos[1]) + ", " + str(pos[2]) + ", " + str(math.degrees(pitch))
@@ -293,44 +269,32 @@ while True:
         # move_linear: the end effector follows a straight line
         # move: the joints go straight to their final angles, so the end effector swings in an arc
         elif cmd == "move_linear" or cmd == "move":
-            if len(args) != 4:
-                error = "Invalid " + cmd + " args: " + str(args)
+            end_target_pos = np.array(args[:3], dtype=float)
+            end_target_pitch = math.radians(args[3])
+            if cmd == "move":
+                end_angles = calc_ik(end_target_pos, end_target_pitch, joint_targets[:4])
+                trajectory = linear_angle_trajectory(joint_targets[:4], end_angles, move_pitch_step) if end_angles is not None else None
             else:
-                end_target_pos = np.array(args[:3], dtype=float)
-                end_target_pitch = math.radians(float(args[3]))
-                if cmd == "move":
-                    end_angles = calc_ik(end_target_pos, end_target_pitch, joint_targets[:4])
-                    trajectory = linear_angle_trajectory(joint_targets[:4], end_angles, move_pitch_step) if end_angles is not None else None
-                else:
-                    trajectory = linear_pos_trajectory(cur_target_pos, cur_target_pitch, end_target_pos, end_target_pitch, move_pos_step, move_pitch_step, joint_targets[:4])
-                if trajectory is None:
-                    error = "cannot generate trajectory"
+                trajectory = linear_pos_trajectory(cur_target_pos, cur_target_pitch, end_target_pos, end_target_pitch, move_pos_step, move_pitch_step, joint_targets[:4])
+            if trajectory is None:
+                error = "cannot generate trajectory"
 
-                else:
-                    ok, log = execute_trajectory(trajectory)
-                    error = ("Trajectory successful; " if ok else "Trajectory stopped; ") + log
+            else:
+                ok, log = execute_trajectory(trajectory)
+                error = ("Trajectory successful; " if ok else "Trajectory stopped; ") + log
 
         # grab <x> <y> <z> <pitch> <roll>: absolute target in meters and degrees
         # drop takes the same arguments: it moves in the same way, then opens and backs out
         # pitch 180 moves in from the top, pitch 90 moves in from the side
         elif cmd == "grab" or cmd == "drop":
-            if len(args) != 5:
-                error = "Invalid " + cmd + " args: " + str(args)
+            if not contains(math.radians(args[4]), wrist_roll_limits):
+                error = "Roll out of range: " + str(args[4])
             else:
-                try:
-                    pose = [float(arg) for arg in args]
-                except ValueError:
-                    pose = None
-
-                if pose is None:
-                    error = "Invalid " + cmd + " args: " + str(args)
-                elif not contains(math.radians(pose[4]), wrist_roll_limits):
-                    error = "Roll out of range: " + str(args[4])
-                else:
-                    sequence = pick_up if cmd == "grab" else drop_off
-                    error = sequence(np.array(pose[:3]), math.radians(pose[3]), math.radians(pose[4]))
+                sequence = pick_up if cmd == "grab" else drop_off
+                error = sequence(np.array(args[:3]), math.radians(args[3]), math.radians(args[4]))
         else:
-            error = "Unrecognized command: " + cmd
+            # the format is in commands.py, but there's no branch for it here
+            error = "Command not implemented: " + cmd
     
         # relaying error/response messages back to same thread which sent this commane
         if error is None:
